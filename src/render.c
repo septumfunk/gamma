@@ -595,7 +595,7 @@ void gm_render_debug(
     gm_camera *cam, gm_mesh *mesh, gm_transform *transform, gm_renderpass pass,
     gm_renderinfo *info, gm_shadercall *calls, uint32_t call_c
 ) {
-    gm_render_mesh_raw(cam, mesh, transform, pass, GM_GREEN, info, NULL, 0);
+    gm_render_mesh_raw(cam, mesh, transform, pass, GM_GREEN, info, calls, call_c);
 }
 void gm_render_wireframe(gm_camera *cam, gm_mesh *mesh, gm_transform *transform, gm_color color) {
     gm_render_mesh_raw(cam, mesh, transform, GM_PASS_WIREFRAME, color, NULL, NULL, 0);

@@ -266,7 +266,7 @@ static inline void gm_scene_renderinst(gm_scene *scene, gm_camera *cam, gm_insts
         is->data.transform.parent = ps ? &ps->data.transform : NULL;
     }
 
-    gm_render_debug(cam, mesh, &is->data.transform, pass, info);
+    gm_render_debug(cam, mesh, &is->data.transform, pass, info, NULL, 0);
 }
 void gm_scene_render_debug(gm_scene *scene, gm_renderinfo *info) {
     for (gm_camslot *cs = scene->cameras; cs < scene->cameras + scene->cam_cap; ++cs) {
