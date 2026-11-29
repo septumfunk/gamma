@@ -161,8 +161,8 @@ static inline gm_ocode gm_outcode(const gm_frustum *frust, gm_vec3 point) {
 // clips a camera-space polygon against given plane,
 // returns modified vertex count
 static uint32_t gm_clip_plane(
-    const gm_vec3 *in, const bool *e_in, uint32_t count,
-    gm_vec3 *out, bool *e_out, gm_ocode plane, const gm_frustum *frust
+    const gm_vec3 *in, const gm_vec3 *w_in, const bool *e_in, uint32_t count,
+    gm_vec3 *out, gm_vec3 *w_out, bool *e_out, gm_ocode plane, const gm_frustum *frust
 ) {
     float dist[GM_CLIP_MAX];
     for (uint32_t i = 0; i < count; ++i)
@@ -176,13 +176,15 @@ static uint32_t gm_clip_plane(
 
         if (cin) {
             e_out[oc] = e_in[i];
+            w_out[oc] = w_in[i];
             out[oc++] = in[i];
         }
         if (cin != nin) {
+            uint32_t a = cin ? i : n, b = cin ? n : i;
+            float t = dist[a] / (dist[a] - dist[b]);
             e_out[oc] = !cin && e_in[i];
-            out[oc++] = cin ?
-                gm_clip_lerp(in[i], in[n], dist[i] / (dist[i] - dist[n])) :
-                gm_clip_lerp(in[n], in[i], dist[n] / (dist[n] - dist[i]));
+            w_out[oc] = gm_clip_lerp(w_in[a], w_in[b], t);
+            out[oc++] = gm_clip_lerp(in[a], in[b], t);
         }
     }
 
@@ -190,8 +192,8 @@ static uint32_t gm_clip_plane(
 }
 
 static uint32_t gm_clip_tri(
-    gm_tri3 tri, const gm_frustum *frust,
-    gm_vec3 out[GM_CLIP_MAX], bool edge[GM_CLIP_MAX]
+    gm_tri3 tri, gm_tri3 w_tri, const gm_frustum *frust,
+    gm_vec3 out[GM_CLIP_MAX], gm_vec3 w_out[GM_CLIP_MAX], bool edge[GM_CLIP_MAX]
 ) {
     uint32_t o_a = gm_outcode(frust, tri.a);
     uint32_t o_b = gm_outcode(frust, tri.b);
@@ -205,6 +207,9 @@ static uint32_t gm_clip_tri(
     out[0] = tri.a;
     out[1] = tri.b;
     out[2] = tri.c;
+    w_out[0] = w_tri.a;
+    w_out[1] = w_tri.b;
+    w_out[2] = w_tri.c;
     edge[0] = edge[1] = edge[2] = true;
 
     uint32_t mask = o_a | o_b | o_c;
@@ -213,8 +218,9 @@ static uint32_t gm_clip_tri(
         return 3;
 
     gm_vec3 tmp[GM_CLIP_MAX];
+    gm_vec3 w_tmp[GM_CLIP_MAX];
     bool e_tmp[GM_CLIP_MAX];
-    gm_vec3 *src = out, *dst = tmp;
+    gm_vec3 *src = out, *dst = tmp, *w_src = w_out, *w_dst = w_tmp;
     bool *e_src = edge, *e_dst = e_tmp;
     uint32_t n = 3;
 
@@ -222,13 +228,17 @@ static uint32_t gm_clip_tri(
         if (!(mask & p)) // not outside
             continue;
 
-        n = gm_clip_plane(src, e_src, n, dst, e_dst, p, frust);
+        n = gm_clip_plane(src, w_src, e_src, n, dst, w_dst, e_dst, p, frust);
         if (n < 3) // Out of view
             return 0;
 
         gm_vec3 *swap = src;
         src = dst;
         dst = swap;
+
+        gm_vec3 *w_swap = w_src;
+        w_src = w_dst;
+        w_dst = w_swap;
 
         bool *e_swap = e_src;
         e_src = e_dst;
@@ -237,6 +247,7 @@ static uint32_t gm_clip_tri(
 
     if (src != out) {
         memcpy(out, src, n * sizeof(gm_vec3));
+        memcpy(w_out, w_src, n * sizeof(gm_vec3));
         memcpy(edge, e_src, n * sizeof(bool));
     }
 
@@ -245,7 +256,7 @@ static uint32_t gm_clip_tri(
 
 void gm_render_tri3_debug(
     gm_camera *cam,
-    gm_tri3 stri, gm_tri3 wtri,
+    gm_tri3 stri, gm_tri3 w_tri,
     gm_renderpass pass,
     gm_renderinfo *info,
 
@@ -290,6 +301,9 @@ void gm_render_tri3_debug(
     bool tl_ab = gm_topleft(stri.a, stri.b, sign);
     bool tl_bc = gm_topleft(stri.b, stri.c, sign);
     bool tl_ca = gm_topleft(stri.c, stri.a, sign);
+    float iza = inv_area / stri.a.z;
+    float izb = inv_area / stri.b.z;
+    float izc = inv_area / stri.c.z;
 
     for (uint32_t y = min_y; y < max_y; ++y) {
         for (uint32_t x = min_x; x < max_x; ++x) {
@@ -307,18 +321,25 @@ void gm_render_tri3_debug(
             ) {
                 size_t index =
                     (size_t)y * (size_t)cam->fb.size.x + (size_t)x;
-
-                float inv_z =
-                    w_bc * inv_area / stri.a.z +
-                    w_ca * inv_area / stri.b.z +
-                    w_ab * inv_area / stri.c.z;
-
-                gm_color color = stri.ac;
-                for (uint32_t i = 0; i < call_c; ++i)
-                    color = calls[i].fp(color, wtri, calls[i].ud);
+                float la = w_bc * iza;
+                float lb = w_ca * izb;
+                float lc = w_ab * izc;
+                float inv_z = la + lb + lc;
 
                 // check if new depth beats out already drawn depth
                 if (inv_z > 0.0f && inv_z > cam->db[index]) {
+                    float z = 1.0f / inv_z;
+                    // find fragment position
+                    gm_vec3 f_pos = {
+                        (la * w_tri.a.x + lb * w_tri.b.x + lc * w_tri.c.x) * z,
+                        (la * w_tri.a.y + lb * w_tri.b.y + lc * w_tri.c.y) * z,
+                        (la * w_tri.a.z + lb * w_tri.b.z + lc * w_tri.c.z) * z,
+                    };
+
+                    gm_color color = stri.ac;
+                    for (uint32_t i = 0; i < call_c; ++i)
+                        color = calls[i].fp(color, f_pos, calls[i].arg);
+
                     switch (pass) {
                         case GM_PASS_OPAQUE:
                         case GM_PASS_WIREFRAME: {
@@ -373,13 +394,13 @@ void gm_render_tri3(
 }
 void gm_render_tri3_shader(
     gm_camera *cam,
-    gm_tri3 stri, gm_tri3 wtri,
+    gm_tri3 stri, gm_tri3 w_tri,
     gm_renderpass pass,
 
     gm_shadercall *calls,
     uint32_t call_c
 ) {
-    gm_render_tri3_debug(cam, stri, wtri, pass, NULL, calls, call_c);
+    gm_render_tri3_debug(cam, stri, w_tri, pass, NULL, calls, call_c);
 }
 
 // adapted from: https://en.wikipedia.org/wiki/Liang–Barsky_algorithm
@@ -553,8 +574,9 @@ void gm_render_mesh_raw(
 
         // Clip to frustum
         gm_vec3 clipped[GM_CLIP_MAX];
+        gm_vec3 world[GM_CLIP_MAX];
         bool edge[GM_CLIP_MAX];
-        uint32_t n = gm_clip_tri(screenspace, &frust, clipped, edge);
+        uint32_t n = gm_clip_tri(screenspace, rotated, &frust, clipped, world, edge);
         if (n == 0) continue;
 
         // project in place
@@ -574,7 +596,10 @@ void gm_render_mesh_raw(
                     gm_render_tri3_debug(cam, (gm_tri3) {
                         clipped[0], clipped[i], clipped[i + 1],
                         tri->ac, tri->bc, tri->cc
-                    }, *tri, pass, info, calls, call_c);
+                    }, (gm_tri3) {
+                        world[0], world[i], world[i + 1],
+                        tri->ac, tri->bc, tri->cc
+                    }, pass, info, calls, call_c);
                 }
                 break;
             }

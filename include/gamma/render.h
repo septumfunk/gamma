@@ -155,10 +155,10 @@ static inline void gm_camera_clear(gm_camera *cam, gm_color fill) {
         cam->revealance[i] = 1.0f;
 }
 
-typedef gm_color (*gm_shaderfunc)(gm_color in_c, gm_tri3 in_t, void *ud);
+typedef gm_color (*gm_shaderfunc)(gm_color f_color, gm_vec3 f_pos, void *arg);
 typedef struct {
     gm_shaderfunc fp;
-    void *ud;
+    void *arg;
 } gm_shadercall;
 
 void gm_render_tri3(
@@ -168,7 +168,7 @@ void gm_render_tri3(
 );
 void gm_render_tri3_shader(
     gm_camera *cam,
-    gm_tri3 tri, gm_tri3 wtri,
+    gm_tri3 tri, gm_tri3 w_tri,
     gm_renderpass pass,
 
     gm_shadercall *calls,
