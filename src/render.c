@@ -247,7 +247,10 @@ void gm_render_tri3_debug(
     gm_camera *cam,
     gm_tri3 stri,
     gm_renderpass pass,
-    gm_renderinfo *info
+    gm_renderinfo *info,
+
+    gm_shadercall *calls,
+    uint32_t call_c
 ) {
     float area;
     if (cam == NULL || cam->fb.pixels == NULL ||
@@ -310,12 +313,15 @@ void gm_render_tri3_debug(
                     w_ca * inv_area / stri.b.z +
                     w_ab * inv_area / stri.c.z;
 
+                gm_color color = stri.ac;
+                for (uint32_t i = 0; i < call_c; ++i)
+                    color = calls[i].fp(color, stri, calls[i].ud);
+
                 // check if new depth beats out already drawn depth
                 if (inv_z > 0.0f && inv_z > cam->db[index]) {
                     switch (pass) {
                         case GM_PASS_OPAQUE:
                         case GM_PASS_WIREFRAME: {
-                            gm_color color = stri.ac;
                             if (cam->filters.mask & GM_FILTER_DEPTHSHADE) {
                                 float z = 1.0f / inv_z;
                                 float t = (z - cam->filters.depth_shade.near) /
@@ -345,9 +351,9 @@ void gm_render_tri3_debug(
                             if (info) ++info->transparent_accum;
 
                             gm_vec4 *acc = cam->accum + index;
-                            acc->r += (float)stri.ac.r * alpha * w;
-                            acc->g += (float)stri.ac.g * alpha * w;
-                            acc->b += (float)stri.ac.b * alpha * w;
+                            acc->r += (float)color.r * alpha * w;
+                            acc->g += (float)color.g * alpha * w;
+                            acc->b += (float)color.b * alpha * w;
                             acc->a += alpha * w;
                             cam->revealance[index] *= 1.0f - alpha;
                             break;
@@ -363,7 +369,17 @@ void gm_render_tri3(
     gm_tri3 stri,
     gm_renderpass pass
 ) {
-    gm_render_tri3_debug(cam, stri, pass, NULL);
+    gm_render_tri3_debug(cam, stri, pass, NULL, NULL, 0);
+}
+void gm_render_tri3_shader(
+    gm_camera *cam,
+    gm_tri3 stri,
+    gm_renderpass pass,
+
+    gm_shadercall *calls,
+    uint32_t call_c
+) {
+    gm_render_tri3_debug(cam, stri, pass, NULL, calls, call_c);
 }
 
 // adapted from: https://en.wikipedia.org/wiki/Liang–Barsky_algorithm
@@ -513,7 +529,17 @@ void gm_draw_cam(gm_framebuffer *dest, gm_camera *cam, gm_vec2u position) {
 }
 
 
-void gm_render_mesh_raw(gm_camera *cam, gm_mesh *mesh, gm_transform *transform, gm_renderpass pass, gm_color color, gm_renderinfo *info) {
+void gm_render_mesh_raw(
+    gm_camera *cam,
+    gm_mesh *mesh,
+    gm_transform *transform,
+    gm_renderpass pass,
+    gm_color color,
+    gm_renderinfo *info,
+
+    gm_shadercall *calls,
+    uint32_t call_c
+) {
     gm_frustum frust = gm_camera_frustum(cam);
     for (gm_tri3 *tri = mesh->tris; tri < mesh->tris + mesh->tri_c; ++tri) {
         gm_tri3 rotated = {
@@ -548,7 +574,7 @@ void gm_render_mesh_raw(gm_camera *cam, gm_mesh *mesh, gm_transform *transform, 
                     gm_render_tri3_debug(cam, (gm_tri3) {
                         clipped[0], clipped[i], clipped[i + 1],
                         tri->ac, tri->bc, tri->cc
-                    }, pass, info);
+                    }, pass, info, calls, call_c);
                 }
                 break;
             }
@@ -557,14 +583,21 @@ void gm_render_mesh_raw(gm_camera *cam, gm_mesh *mesh, gm_transform *transform, 
 }
 
 void gm_render_mesh(gm_camera *cam, gm_mesh *mesh, gm_transform *transform, gm_renderpass pass) {
-    gm_render_mesh_raw(cam, mesh, transform, pass, GM_GREEN, NULL);
+    gm_render_mesh_raw(cam, mesh, transform, pass, GM_GREEN, NULL, NULL, 0);
+}
+void gm_render_shader(
+    gm_camera *cam, gm_mesh *mesh, gm_transform *transform,
+    gm_renderpass pass, gm_shadercall *calls, uint32_t call_c
+) {
+    gm_render_mesh_raw(cam, mesh, transform, pass, GM_GREEN, NULL, calls, call_c);
 }
 void gm_render_debug(gm_camera *cam, gm_mesh *mesh, gm_transform *transform, gm_renderpass pass, gm_renderinfo *info) {
-    gm_render_mesh_raw(cam, mesh, transform, pass, GM_GREEN, info);
+    gm_render_mesh_raw(cam, mesh, transform, pass, GM_GREEN, info, NULL, 0);
 }
 void gm_render_wireframe(gm_camera *cam, gm_mesh *mesh, gm_transform *transform, gm_color color) {
-    gm_render_mesh_raw(cam, mesh, transform, GM_PASS_WIREFRAME, color, NULL);
+    gm_render_mesh_raw(cam, mesh, transform, GM_PASS_WIREFRAME, color, NULL, NULL, 0);
 }
+
 
 void gm_render_composite(gm_camera *cam) {
     for (size_t i = 0; i < cam->fb.rawsize; ++i) {
