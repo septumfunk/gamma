@@ -168,7 +168,7 @@ void gm_render_tri3(
 );
 void gm_render_tri3_shader(
     gm_camera *cam,
-    gm_tri3 tri,
+    gm_tri3 tri, gm_tri3 wtri,
     gm_renderpass pass,
 
     gm_shadercall *calls,

@@ -245,7 +245,7 @@ static uint32_t gm_clip_tri(
 
 void gm_render_tri3_debug(
     gm_camera *cam,
-    gm_tri3 stri,
+    gm_tri3 stri, gm_tri3 wtri,
     gm_renderpass pass,
     gm_renderinfo *info,
 
@@ -315,7 +315,7 @@ void gm_render_tri3_debug(
 
                 gm_color color = stri.ac;
                 for (uint32_t i = 0; i < call_c; ++i)
-                    color = calls[i].fp(color, stri, calls[i].ud);
+                    color = calls[i].fp(color, wtri, calls[i].ud);
 
                 // check if new depth beats out already drawn depth
                 if (inv_z > 0.0f && inv_z > cam->db[index]) {
@@ -369,17 +369,17 @@ void gm_render_tri3(
     gm_tri3 stri,
     gm_renderpass pass
 ) {
-    gm_render_tri3_debug(cam, stri, pass, NULL, NULL, 0);
+    gm_render_tri3_debug(cam, stri, stri, pass, NULL, NULL, 0);
 }
 void gm_render_tri3_shader(
     gm_camera *cam,
-    gm_tri3 stri,
+    gm_tri3 stri, gm_tri3 wtri,
     gm_renderpass pass,
 
     gm_shadercall *calls,
     uint32_t call_c
 ) {
-    gm_render_tri3_debug(cam, stri, pass, NULL, calls, call_c);
+    gm_render_tri3_debug(cam, stri, wtri, pass, NULL, calls, call_c);
 }
 
 // adapted from: https://en.wikipedia.org/wiki/Liang–Barsky_algorithm
@@ -574,7 +574,7 @@ void gm_render_mesh_raw(
                     gm_render_tri3_debug(cam, (gm_tri3) {
                         clipped[0], clipped[i], clipped[i + 1],
                         tri->ac, tri->bc, tri->cc
-                    }, pass, info, calls, call_c);
+                    }, *tri, pass, info, calls, call_c);
                 }
                 break;
             }
