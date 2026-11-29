@@ -591,7 +591,10 @@ void gm_render_shader(
 ) {
     gm_render_mesh_raw(cam, mesh, transform, pass, GM_GREEN, NULL, calls, call_c);
 }
-void gm_render_debug(gm_camera *cam, gm_mesh *mesh, gm_transform *transform, gm_renderpass pass, gm_renderinfo *info) {
+void gm_render_debug(
+    gm_camera *cam, gm_mesh *mesh, gm_transform *transform, gm_renderpass pass,
+    gm_renderinfo *info, gm_shadercall *calls, uint32_t call_c
+) {
     gm_render_mesh_raw(cam, mesh, transform, pass, GM_GREEN, info, NULL, 0);
 }
 void gm_render_wireframe(gm_camera *cam, gm_mesh *mesh, gm_transform *transform, gm_color color) {

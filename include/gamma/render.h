@@ -223,7 +223,10 @@ void gm_render_debug(
     gm_mesh *mesh,
     gm_transform *transform,
     gm_renderpass pass,
-    gm_renderinfo *info
+    gm_renderinfo *info,
+
+    gm_shadercall *calls,
+    uint32_t call_c
 );
 void gm_render_wireframe(
     gm_camera *cam,
