@@ -146,13 +146,15 @@ gm_vec3 gm_camera_pvec(gm_vec3 cpoint, gm_camera *cam);
 gm_tri3 gm_camera_ctri(gm_tri3 tri, gm_camera *cam);
 gm_tri3 gm_camera_ptri(gm_tri3 ctri, gm_camera *cam);
 
-static inline void gm_camera_clear(gm_camera *cam, gm_color fill) {
-    gm_framebuffer_clear(&cam->fb, fill);
+static inline void gm_camera_clear_depth(gm_camera *cam) {
     memset(cam->db, 0.0f, cam->view.x * cam->view.y * sizeof(float));
-
     memset(cam->accum, 0, sizeof(gm_vec4) * cam->fb.rawsize);
     for (size_t i = 0; i < cam->fb.rawsize; ++i)
         cam->revealance[i] = 1.0f;
+}
+static inline void gm_camera_clear(gm_camera *cam, gm_color fill) {
+    gm_framebuffer_clear(&cam->fb, fill);
+    gm_camera_clear_depth(cam);
 }
 
 typedef gm_color (*gm_shaderfunc)(gm_color f_color, gm_vec3 f_pos, void *arg);

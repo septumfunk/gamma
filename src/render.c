@@ -93,11 +93,11 @@ static inline float gm_edge(gm_vec3 a, gm_vec3 b, float x, float y) {
     return (x - a.x) * (b.y - a.y)
         - (y - a.y) * (b.x - a.x);
 }
-/*static inline float gm_edge_c(gm_vec3 a, gm_vec3 b, float x, float y) {
+static inline float gm_edge_c(gm_vec3 a, gm_vec3 b, float x, float y) {
     if (a.y < b.y || (a.y == b.y && a.x < b.x))
         return -gm_edge(b, a, x, y);
     return gm_edge(a, b, x, y);
-}*/
+}
 static inline bool gm_topleft(gm_vec3 a, gm_vec3 b, float sign) {
     float nx = (b.y - a.y) * sign;
     float ny = -(b.x - a.x) * sign;
@@ -310,9 +310,9 @@ void gm_render_tri3_debug(
             float px = (float)x + 0.5f;
             float py = (float)y + 0.5f;
 
-            float w_ab = gm_edge(stri.a, stri.b, px, py) * sign;
-            float w_bc = gm_edge(stri.b, stri.c, px, py) * sign;
-            float w_ca = gm_edge(stri.c, stri.a, px, py) * sign;
+            float w_ab = gm_edge_c(stri.a, stri.b, px, py) * sign;
+            float w_bc = gm_edge_c(stri.b, stri.c, px, py) * sign;
+            float w_ca = gm_edge_c(stri.c, stri.a, px, py) * sign;
 
             if (
                 (w_ab > 0.0f || (w_ab == 0.0f && tl_ab)) &&
