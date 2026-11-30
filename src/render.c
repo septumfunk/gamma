@@ -361,12 +361,15 @@ void gm_render_tri3_debug(
                         }
                         case GM_PASS_TRANSPARENT: {
                             float z = 1.0f / inv_z;
+                            float zz = z / 5.0f;
+                            float u = z / 200.0f;
+
                             float w = alpha * fmaxf(
                                 1e-2f,
                                 fminf(
                                     3e3f,
-                                    10.0f / (1e-5f + powf(z / 5.0f, 2.0f) +
-                                    powf(z / 200.0f, 6.0f))
+                                    10.0f / (1e-5f + zz*zz +
+                                    u*u*u*u*u*u)
                                 )
                             );
                             if (info) ++info->transparent_accum;
