@@ -97,19 +97,6 @@ typedef enum {
 } gm_camtype;
 
 enum {
-    GM_FILTER_DEPTHSHADE = 1u << 0,
-};
-typedef uint16_t gm_filter;
-typedef struct {
-    gm_filter mask;
-    struct {
-        float near;
-        float far;
-        float strength;
-    } depth_shade;
-} gm_filters;
-
-enum {
     GM_PASS_OPAQUE = 1u << 0,
     GM_PASS_TRANSPARENT = 1u << 1,
     GM_PASS_WIREFRAME = 1u << 2,
@@ -134,8 +121,6 @@ typedef struct {
     // WBOIT
     gm_vec4 *accum;
     float *revealance;
-
-    gm_filters filters;
 } gm_camera;
 
 gm_camera gm_camera_perspective(gm_vec2u view, gm_color fill, float fov, float near, float far);

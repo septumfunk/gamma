@@ -89,21 +89,6 @@ gm_tri3 gm_camera_ptri(gm_tri3 ctri, gm_camera *cam) {
     return ctri;
 }
 
-static inline float gm_edge(gm_vec3 a, gm_vec3 b, float x, float y) {
-    return (x - a.x) * (b.y - a.y)
-        - (y - a.y) * (b.x - a.x);
-}
-static inline float gm_edge_c(gm_vec3 a, gm_vec3 b, float x, float y) {
-    if (a.y < b.y || (a.y == b.y && a.x < b.x))
-        return -gm_edge(b, a, x, y);
-    return gm_edge(a, b, x, y);
-}
-static inline bool gm_topleft(gm_vec3 a, gm_vec3 b, float sign) {
-    float nx = (b.y - a.y) * sign;
-    float ny = -(b.x - a.x) * sign;
-    return nx > 0.0f || (nx == 0.0f && ny > 0.0f);
-}
-
 enum {
     GM_CLIP_NEAR = 1u << 0,
     GM_CLIP_FAR = 1u << 1,
@@ -254,6 +239,28 @@ static uint32_t gm_clip_tri(
     return n;
 }
 
+static inline float gm_edge(gm_vec3 a, gm_vec3 b, float x, float y) {
+    return (x - a.x) * (b.y - a.y)
+        - (y - a.y) * (b.x - a.x);
+}
+static inline float gm_edge_c(gm_vec3 a, gm_vec3 b, float x, float y) {
+    if (a.y < b.y || (a.y == b.y && a.x < b.x))
+        return -gm_edge(b, a, x, y);
+    return gm_edge(a, b, x, y);
+}
+static inline bool gm_topleft(gm_vec3 a, gm_vec3 b, float sign) {
+    float nx = (b.y - a.y) * sign;
+    float ny = -(b.x - a.x) * sign;
+    return nx > 0.0f || (nx == 0.0f && ny > 0.0f);
+}
+
+#define GM_SHADE(i, f) color = f(color, f_pos, calls[i].arg);
+#define GM_SH1(a)          GM_SHADE(0, a)
+#define GM_SH2(a, b)       GM_SH1(a) GM_SHADE(1, b)
+#define GM_SH3(a, b, c)    GM_SH2(a, b) GM_SHADE(2, c)
+#define GM_SH4(a, b, c, d) GM_SH3(a, b, c) GM_SHADE(3, d)
+#define GM_SH_PICK(_1, _2, _3, _4, N, ...) N
+#define GM_SHADERS(...) GM_SH_PICK(__VA_ARGS__, GM_SH4, GM_SH3, GM_SH2, GM_SH1)(__VA_ARGS__)
 void gm_render_tri3_debug(
     gm_camera *cam,
     gm_tri3 stri, gm_tri3 w_tri,
@@ -336,33 +343,27 @@ void gm_render_tri3_debug(
 
                 // check if new depth beats out already drawn depth
                 if (inv_z > 0.0f && inv_z > db[index]) {
-                    float z = 1.0f / inv_z;
-                    // find fragment position
-                    gm_vec3 f_pos = {
-                        (la * w_tri.a.x + lb * w_tri.b.x + lc * w_tri.c.x) * z,
-                        (la * w_tri.a.y + lb * w_tri.b.y + lc * w_tri.c.y) * z,
-                        (la * w_tri.a.z + lb * w_tri.b.z + lc * w_tri.c.z) * z,
-                    };
-
                     gm_color color = stri.ac;
-                    for (uint32_t i = 0; i < call_c; ++i)
-                        color = calls[i].fp(color, f_pos, calls[i].arg);
+
+                    // shaders
+                    if (call_c) {
+                        float z = 1.0f / inv_z;
+                        gm_vec3 f_pos = {
+                            (la * w_tri.a.x + lb * w_tri.b.x + lc * w_tri.c.x) * z,
+                            (la * w_tri.a.y + lb * w_tri.b.y + lc * w_tri.c.y) * z,
+                            (la * w_tri.a.z + lb * w_tri.b.z + lc * w_tri.c.z) * z,
+                        };
+                        #ifdef GM_FIXED_SHADER
+                        GM_SHADERS(GM_FIXED_SHADERS)
+                        #else
+                        for (uint32_t i = 0; i < call_c; ++i)
+                            color = calls[i].fp(color, f_pos, calls[i].arg);
+                        #endif
+                    }
 
                     switch (pass) {
                         case GM_PASS_OPAQUE:
                         case GM_PASS_WIREFRAME: {
-                            if (cam->filters.mask & GM_FILTER_DEPTHSHADE) {
-                                float z = 1.0f / inv_z;
-                                float t = (z - cam->filters.depth_shade.near) /
-                                    (cam->filters.depth_shade.far - cam->filters.depth_shade.near);
-                                t = fmaxf(0.0f, fminf(t, 1.0f));
-
-                                float brightness = 1.0f - t * cam->filters.depth_shade.strength;
-
-                                color.r = (uint8_t)floorf((float)color.r * brightness);
-                                color.g = (uint8_t)floorf((float)color.g * brightness);
-                                color.b = (uint8_t)floorf((float)color.b * brightness);
-                            }
                             db[index] = inv_z;
                             pixels[index] = gm_to_pcolor(color);
                             break;
