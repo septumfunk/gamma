@@ -198,15 +198,46 @@ static uint32_t gm_clip_tri(
     return n;
 }
 
-static inline float gm_edge(gm_vec3 a, gm_vec3 b, float x, float y) {
-    return (x - a.x) * (b.y - a.y)
-        - (y - a.y) * (b.x - a.x);
+typedef int32_t gm_fixed;
+typedef struct {
+    int64_t row;
+    int64_t step_x;
+    int64_t step_y;
+} gm_edge_func;
+#define GM_SUBPIXEL_BITS 8
+#define GM_SUBPIXEL_SCALE 256
+#define GM_FIXED_TO_FLOAT (1.0f / 65536.0f)
+
+// fixed point for precise fast math
+static inline gm_fixed gm_tofixed(float x) {
+    return (gm_fixed)lrintf(x * GM_SUBPIXEL_SCALE);
 }
-static inline float gm_edge_c(gm_vec3 a, gm_vec3 b, float x, float y) {
-    if (a.y < b.y || (a.y == b.y && a.x < b.x))
-        return -gm_edge(b, a, x, y);
-    return gm_edge(a, b, x, y);
+static inline gm_edge_func gm_edge_setup(
+    gm_fixed ax, gm_fixed ay,
+    gm_fixed bx, gm_fixed by,
+    gm_fixed px, gm_fixed py,
+    int sign,
+    bool top_left
+) {
+    gm_edge_func e = {
+        .row = (
+            (int64_t)(bx - ax) * (py - ay) -
+            (int64_t)(by - ay) * (px - ax)
+        ) * sign,
+
+        .step_x = -(int64_t)(by - ay) *
+                  GM_SUBPIXEL_SCALE * sign,
+
+        .step_y = (int64_t)(bx - ax) *
+                  GM_SUBPIXEL_SCALE * sign,
+    };
+
+    if (!top_left)
+        --e.row;
+
+    return e;
 }
+
 static inline bool gm_topleft(gm_vec3 a, gm_vec3 b, float sign) {
     float nx = (b.y - a.y) * sign;
     float ny = -(b.x - a.x) * sign;
@@ -233,11 +264,7 @@ void gm_render_tri3_debug(
     gm_shadercall *calls,
     uint32_t call_c
 ) {
-    float area;
-    if (cam == NULL || cam->fb.pixels == NULL ||
-        (area = gm_edge(stri.a, stri.b, stri.c.x, stri.c.y)) == 0.0f
-    ) return;
-    if (stri.ac.a == 0 ||
+    if (cam == NULL || cam->fb.pixels == NULL || stri.ac.a == 0 ||
         (pass == GM_PASS_OPAQUE && stri.ac.a != 255) ||
         (pass == GM_PASS_TRANSPARENT && stri.ac.a == 255)
     ) return;
@@ -265,8 +292,15 @@ void gm_render_tri3_debug(
         ceilf(fmaxf(stri.a.y, fmaxf(stri.b.y, stri.c.y)))
     );
 
-    float sign = area > 0.0f ? 1.0f : -1.0f;
-    float inv_area = 1.0f / fabsf(area);
+    gm_fixed ax = gm_tofixed(stri.a.x), ay = gm_tofixed(stri.a.y);
+    gm_fixed bx = gm_tofixed(stri.b.x), by = gm_tofixed(stri.b.y);
+    gm_fixed cx = gm_tofixed(stri.b.x), cy = gm_tofixed(stri.b.y);
+    int64_t area = (int64_t)(bx - ax) * (cy - ay) - (int64_t)(by - ay) * (cx - ax);
+    if (area == 0)
+        return;
+
+    float sign = area > 0 ? 1 : -1;
+    float inv_area = 1.0f / fabsf(sign);
 
     bool tl_ab = gm_topleft(stri.a, stri.b, sign);
     bool tl_bc = gm_topleft(stri.b, stri.c, sign);
@@ -279,32 +313,27 @@ void gm_render_tri3_debug(
     float *revealance = cam->revealance;
     gm_pcolor *pixels = cam->fb.pixels;
 
-    //float ab_dx = (stri.b.y - stri.a.y) * sign;
-    //float bc_dx = (stri.c.y - stri.b.y) * sign;
-    //float ca_dx = (stri.a.y - stri.c.y) * sign;
+    gm_fixed px = (int32_t)min_x * GM_SUBPIXEL_SCALE
+                + GM_SUBPIXEL_SCALE / 2;
+    gm_fixed py = (int32_t)min_y * GM_SUBPIXEL_SCALE
+                + GM_SUBPIXEL_SCALE / 2;
+    int is = sign > 0 ? 1 : -1;
+    gm_edge_func ab = gm_edge_setup(ax, ay, bx, by, px, py, is, tl_ab);
+    gm_edge_func bc = gm_edge_setup(bx, by, cx, cy, px, py, is, tl_bc);
+    gm_edge_func ca = gm_edge_setup(cx, cy, ax, ay, px, py, is, tl_ca);
 
     for (uint32_t y = min_y; y < max_y; ++y) {
-        //float px = (float)min_x + 0.5f;
-        float py = (float)y + 0.5f;
-
-        //float w_ab = gm_edge_c(stri.a, stri.b, px, py) * sign;
-        //float w_bc = gm_edge_c(stri.b, stri.c, px, py) * sign;
-        //float w_ca = gm_edge_c(stri.c, stri.a, px, py) * sign;
+        int64_t eab = ab.row;
+        int64_t ebc = bc.row;
+        int64_t eca = ca.row;
 
         for (uint32_t x = min_x; x < max_x; ++x) {
-            float px = (float)x + 0.5f;
+            if (eab >= 0 && ebc >= 0 && eca >= 0) {
+                size_t index = (size_t)y * (size_t)cam->fb.size.x + (size_t)x;
+                float w_ab = (float)eab * GM_FIXED_TO_FLOAT;
+                float w_bc = (float)ebc * GM_FIXED_TO_FLOAT;
+                float w_ca = (float)eca * GM_FIXED_TO_FLOAT;
 
-            float w_ab = gm_edge_c(stri.a, stri.b, px, py) * sign;
-            float w_bc = gm_edge_c(stri.b, stri.c, px, py) * sign;
-            float w_ca = gm_edge_c(stri.c, stri.a, px, py) * sign;
-
-            if (
-                (w_ab > 0.0f || (w_ab == 0.0f && tl_ab)) &&
-                (w_bc > 0.0f || (w_bc == 0.0f && tl_bc)) &&
-                (w_ca > 0.0f || (w_ca == 0.0f && tl_ca))
-            ) {
-                size_t index =
-                    (size_t)y * (size_t)cam->fb.size.x + (size_t)x;
                 float la = w_bc * iza;
                 float lb = w_ca * izb;
                 float lc = w_ab * izc;
