@@ -221,14 +221,14 @@ static inline gm_edge_func gm_edge_setup(
 ) {
     gm_edge_func e = {
         .row = (
-            (int64_t)(bx - ax) * (py - ay) -
-            (int64_t)(by - ay) * (px - ax)
+            ((int64_t)bx - ax) * (py - ay) -
+            ((int64_t)by - ay) * (px - ax)
         ) * sign,
 
-        .step_x = -(int64_t)(by - ay) *
+        .step_x = -((int64_t)by - ay) *
                   GM_SUBPIXEL_SCALE * sign,
 
-        .step_y = (int64_t)(bx - ax) *
+        .step_y = ((int64_t)bx - ax) *
                   GM_SUBPIXEL_SCALE * sign,
     };
 
@@ -238,10 +238,15 @@ static inline gm_edge_func gm_edge_setup(
     return e;
 }
 
-static inline bool gm_topleft(gm_vec3 a, gm_vec3 b, float sign) {
-    float nx = (b.y - a.y) * sign;
-    float ny = -(b.x - a.x) * sign;
-    return nx > 0.0f || (nx == 0.0f && ny > 0.0f);
+static inline bool gm_topleft(
+    gm_fixed ax, gm_fixed ay,
+    gm_fixed bx, gm_fixed by,
+    int sign
+) {
+    int64_t dx = ((int64_t)bx - ax) * sign;
+    int64_t dy = ((int64_t)by - ay) * sign;
+
+    return dy > 0 || (dy == 0 && dx < 0);
 }
 
 #ifdef GM_STATIC_HEADER
@@ -295,18 +300,18 @@ void gm_render_tri3_debug(
     gm_fixed ax = gm_tofixed(stri.a.x), ay = gm_tofixed(stri.a.y);
     gm_fixed bx = gm_tofixed(stri.b.x), by = gm_tofixed(stri.b.y);
     gm_fixed cx = gm_tofixed(stri.c.x), cy = gm_tofixed(stri.c.y);
-    int64_t area = (int64_t)(bx - ax) * (cy - ay) - (int64_t)(by - ay) * (cx - ax);
+    int64_t area = ((int64_t)bx - ax) * (cy - ay) - ((int64_t)by - ay) * (cx - ax);
     if (area == 0)
         return;
 
-    float sign = area > 0 ? 1 : -1;
+    int sign = area > 0 ? 1 : -1;
     float inv_area =
         (float)(GM_SUBPIXEL_SCALE * GM_SUBPIXEL_SCALE) /
         (float)llabs(area);
 
-    bool tl_ab = gm_topleft(stri.a, stri.b, sign);
-    bool tl_bc = gm_topleft(stri.b, stri.c, sign);
-    bool tl_ca = gm_topleft(stri.c, stri.a, sign);
+    bool tl_ab = gm_topleft(ax, ay, bx, by, sign);
+    bool tl_bc = gm_topleft(bx, by, cx, cy, sign);
+    bool tl_ca = gm_topleft(cx, cy, ax, ay, sign);
     float iza = inv_area / stri.a.z;
     float izb = inv_area / stri.b.z;
     float izc = inv_area / stri.c.z;
