@@ -227,21 +227,6 @@ typedef struct {
     void *arg;
 } gm_shadercall;
 
-void gm_render_tri3(
-    gm_camera *cam,
-    gm_tri3 tri,
-    gm_renderpass pass
-);
-void gm_render_tri3_shader(
-    gm_camera *cam,
-    gm_tri3 tri, gm_tri3 w_tri,
-    gm_renderpass pass,
-
-    gm_shadercall *calls,
-    uint32_t call_c
-);
-void gm_render_line(gm_camera *cam, gm_vec3 a, gm_vec3 b, gm_color color);
-
 void gm_draw_cam(gm_framebuffer *dest, gm_camera *cam, gm_vec2u position);
 
 typedef struct {
