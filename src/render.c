@@ -357,8 +357,8 @@ void gm_render_tri3_debug(
                             (la * w_tri.a.y + lb * w_tri.b.y + lc * w_tri.c.y) * z,
                             (la * w_tri.a.z + lb * w_tri.b.z + lc * w_tri.c.z) * z,
                         };
-                        #ifdef GM_STATIC_SHADER
-                        GM_SHADERS(GM_STATIC_SHADER)
+                        #ifdef GM_STATIC_SHADERS
+                        GM_SHADERS(GM_STATIC_SHADERS)
                         #else
                         for (uint32_t i = 0; i < call_c; ++i)
                             color = calls[i].fp(color, f_pos, calls[i].arg);
