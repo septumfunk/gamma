@@ -275,30 +275,24 @@ void gm_render_tri3_debug(
     float izb = inv_area / stri.b.z;
     float izc = inv_area / stri.c.z;
 
-    float inv_z_dx = (
-        iza * (stri.c.y - stri.b.y) +
-        izb * (stri.a.y - stri.c.y) +
-        izc * (stri.b.y - stri.a.y)
-    ) * sign;
-
-    float inv_z_dy = (
-        iza * (stri.b.x - stri.c.x) +
-        izb * (stri.c.x - stri.a.x) +
-        izc * (stri.a.x - stri.b.x)
-    ) * sign;
-
     float *db = cam->db;
     float *revealance = cam->revealance;
     gm_pcolor *pixels = cam->fb.pixels;
 
-    float inv_z_row = 1.0f / stri.a.z + inv_z_dx * ((float)min_x + 0.5f - stri.a.x) +
-        inv_z_dy * ((float)min_y + 0.5f - stri.a.y);
+    //float ab_dx = (stri.b.y - stri.a.y) * sign;
+    //float bc_dx = (stri.c.y - stri.b.y) * sign;
+    //float ca_dx = (stri.a.y - stri.c.y) * sign;
+
     for (uint32_t y = min_y; y < max_y; ++y) {
-        float px = (float)min_x + 0.5f;
+        //float px = (float)min_x + 0.5f;
         float py = (float)y + 0.5f;
-        float inv_z = inv_z_row;
+
+        //float w_ab = gm_edge_c(stri.a, stri.b, px, py) * sign;
+        //float w_bc = gm_edge_c(stri.b, stri.c, px, py) * sign;
+        //float w_ca = gm_edge_c(stri.c, stri.a, px, py) * sign;
 
         for (uint32_t x = min_x; x < max_x; ++x) {
+            float px = (float)x + 0.5f;
 
             float w_ab = gm_edge_c(stri.a, stri.b, px, py) * sign;
             float w_bc = gm_edge_c(stri.b, stri.c, px, py) * sign;
@@ -311,6 +305,10 @@ void gm_render_tri3_debug(
             ) {
                 size_t index =
                     (size_t)y * (size_t)cam->fb.size.x + (size_t)x;
+                float la = w_bc * iza;
+                float lb = w_ca * izb;
+                float lc = w_ab * izc;
+                float inv_z = la + lb + lc;
 
                 // check if new depth beats out already drawn depth
                 if (inv_z > 0.0f && inv_z > db[index]) {
@@ -318,10 +316,6 @@ void gm_render_tri3_debug(
 
                     // shaders
                     if (call_c) {
-                        float la = w_bc * iza;
-                        float lb = w_ca * izb;
-                        float lc = w_ab * izc;
-
                         float z = 1.0f / inv_z;
                         gm_vec3 f_pos = {
                             (la * w_tri.a.x + lb * w_tri.b.x + lc * w_tri.c.x) * z,
@@ -368,12 +362,7 @@ void gm_render_tri3_debug(
                     }
                 }
             }
-
-            inv_z += inv_z_dx;
-            px += 1.0f;
         }
-
-        inv_z_row += inv_z_dy;
     }
 }
 void gm_render_tri3(
