@@ -1,0 +1,53 @@
+@@ -156,6 +157,10 @@
+     gm_vec3 position;
+     gm_vec3 rotation;
+     gm_vec3 scale;
++
++    gm_vec3 rot_m[3];
++    gm_vec3 rot_cached;
++    bool rot_valid;
+ } gm_transform;
+ #define GM_TRANSFORM_NULL ((gm_transform){NULL, {GM_HANDLE_NULL, 0, 0}, GM_VEC3_NULL, \
+     GM_VEC3_NULL, GM_VEC3_NULL})
+@@ -162,13 +167,35 @@
+ 
++static inline gm_vec3 gm_rotate_xyz(gm_vec3 p, gm_vec3 r) {
++    p = gm_vec3_rotx(p, r.x);
++    p = gm_vec3_roty(p, r.y);
++    p = gm_vec3_rotz(p, r.z);
++    return p;
++}
++
++static inline void gm_transform_update(gm_transform *t) {
++    if (t->rot_valid &&
++        t->rot_cached.x == t->rotation.x &&
++        t->rot_cached.y == t->rotation.y &&
++        t->rot_cached.z == t->rotation.z
++    ) return;
++
++    t->rot_m[0] = gm_rotate_xyz((gm_vec3){1.0f, 0.0f, 0.0f}, t->rotation);
++    t->rot_m[1] = gm_rotate_xyz((gm_vec3){0.0f, 1.0f, 0.0f}, t->rotation);
++    t->rot_m[2] = gm_rotate_xyz((gm_vec3){0.0f, 0.0f, 1.0f}, t->rotation);
++    t->rot_cached = t->rotation;
++    t->rot_valid = true;
++}
++
+ static inline gm_vec3 gm_transform_point(gm_vec3 point, gm_transform *transform) {
+     while (transform) {
+-        point = gm_vec3_rotx(point, transform->rotation.x);
+-        point = gm_vec3_roty(point, transform->rotation.y);
+-        point = gm_vec3_rotz(point, transform->rotation.z);
++        gm_transform_update(transform);
++        gm_vec3 *m = transform->rot_m;
+ 
+-        point.x += transform->position.x;
+-        point.y += transform->position.y;
+-        point.z += transform->position.z;
++        point = (gm_vec3){
++            m[0].x * point.x + m[1].x * point.y + m[2].x * point.z + transform->position.x,
++            m[0].y * point.x + m[1].y * point.y + m[2].y * point.z + transform->position.y,
++            m[0].z * point.x + m[1].z * point.y + m[2].z * point.z + transform->position.z,
++        };
+ 
+         transform = transform->parent;
+     }

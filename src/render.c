@@ -48,47 +48,6 @@ gm_camera gm_camera_perspective(gm_vec2u view, gm_color fill, float fov, float n
     };
 }
 
-gm_vec3 gm_transform_tvec(gm_vec3 point, gm_transform *transform) {
-    if (transform->parent)
-        point = gm_transform_tvec(point, transform->parent);
-
-    point.x -= transform->position.x;
-    point.y -= transform->position.y;
-    point.z -= transform->position.z;
-
-    point = gm_vec3_rotz(point, -transform->rotation.z);
-    point = gm_vec3_roty(point, -transform->rotation.y);
-    point = gm_vec3_rotx(point, -transform->rotation.x);
-
-    return point;
-}
-
-gm_vec3 gm_camera_pvec(gm_vec3 cpoint, gm_camera *cam) {
-    return (gm_vec3) {
-        (float)cam->view.x * 0.5f
-           + cpoint.x * cam->perspective.focal / cpoint.z,
-        (float)cam->view.y * 0.5f
-           - cpoint.y * cam->perspective.focal / cpoint.z,
-        cpoint.z,
-    };
-}
-
-gm_tri3 gm_camera_ctri(gm_tri3 tri, gm_camera *cam) {
-    tri.a = gm_transform_tvec(tri.a, &cam->transform);
-    tri.b = gm_transform_tvec(tri.b, &cam->transform);
-    tri.c = gm_transform_tvec(tri.c, &cam->transform);
-
-    return tri;
-}
-
-gm_tri3 gm_camera_ptri(gm_tri3 ctri, gm_camera *cam) {
-    ctri.a = gm_camera_pvec(ctri.a, cam);
-    ctri.b = gm_camera_pvec(ctri.b, cam);
-    ctri.c = gm_camera_pvec(ctri.c, cam);
-
-    return ctri;
-}
-
 enum {
     GM_CLIP_NEAR = 1u << 0,
     GM_CLIP_FAR = 1u << 1,
