@@ -9,14 +9,6 @@
 #define GM_MIN(a, b) ((a) < (b) ? (a) : (b))
 #define GM_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define GM_CLAMP(x, min, max) (GM_MAX((min), GM_MIN((max), (x))))
-static inline float gm_floorf(float x) {
-    float i = (float)(int)x;
-    return i - (x < (float)i);
-}
-static inline float gm_ceilf(float x) {
-    float i = (float)(int)x;
-    return i + (x > (float)i);
-}
 
 static inline float gm_rad2deg(float rad) {
     return rad * (180.0f / (float)M_PI);
