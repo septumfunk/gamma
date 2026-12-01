@@ -127,13 +127,18 @@ gm_camera gm_camera_perspective(gm_vec2u view, gm_color fill, float fov, float n
 
 static inline gm_vec3 gm_transform_tvec(gm_vec3 point, gm_transform *transform) {
     while (transform) {
+        gm_transform_update(transform);
+        gm_vec3 *m = transform->rot_m;
+
         point.x -= transform->position.x;
         point.y -= transform->position.y;
         point.z -= transform->position.z;
 
-        point = gm_vec3_rotz(point, -transform->rotation.z);
-        point = gm_vec3_roty(point, -transform->rotation.y);
-        point = gm_vec3_rotx(point, -transform->rotation.x);
+        point = (gm_vec3){
+            gm_vec3_dot(m[0], point),
+            gm_vec3_dot(m[1], point),
+            gm_vec3_dot(m[2], point),
+        };
 
         transform = transform->parent;
     }
@@ -148,6 +153,36 @@ static inline gm_vec3 gm_camera_pvec(gm_vec3 cpoint, gm_camera *cam) {
            - cpoint.y * cam->perspective.focal / cpoint.z,
         cpoint.z,
     };
+}
+
+typedef struct {
+    gm_vec3 m[3];
+    gm_vec3 t;
+} gm_affine;
+
+static inline gm_vec3 gm_affine_apply(gm_affine *a, gm_vec3 p) {
+    return (gm_vec3){
+        a->m[0].x * p.x + a->m[1].x * p.y + a->m[2].x * p.z + a->t.x,
+        a->m[0].y * p.x + a->m[1].y * p.y + a->m[2].y * p.z + a->t.y,
+        a->m[0].z * p.x + a->m[1].z * p.y + a->m[2].z * p.z + a->t.z,
+    };
+}
+
+static inline gm_affine gm_affine_obj2cam(gm_transform *obj, gm_transform *cam) {
+    gm_affine a;
+    a.t = gm_transform_tvec(gm_transform_point(GM_VEC3_NULL, obj), cam);
+    a.m[0] = gm_vec3_sub(gm_transform_tvec(gm_transform_point((gm_vec3){1.0f, 0.0f, 0.0f}, obj), cam), a.t);
+    a.m[1] = gm_vec3_sub(gm_transform_tvec(gm_transform_point((gm_vec3){0.0f, 1.0f, 0.0f}, obj), cam), a.t);
+    a.m[2] = gm_vec3_sub(gm_transform_tvec(gm_transform_point((gm_vec3){0.0f, 0.0f, 1.0f}, obj), cam), a.t);
+    return a;
+}
+static inline gm_affine gm_affine_obj2world(gm_transform *obj) {
+    gm_affine a;
+    a.t = gm_transform_point(GM_VEC3_NULL, obj);
+    a.m[0] = gm_vec3_sub(gm_transform_point((gm_vec3){1.0f, 0.0f, 0.0f}, obj), a.t);
+    a.m[1] = gm_vec3_sub(gm_transform_point((gm_vec3){0.0f, 1.0f, 0.0f}, obj), a.t);
+    a.m[2] = gm_vec3_sub(gm_transform_point((gm_vec3){0.0f, 0.0f, 1.0f}, obj), a.t);
+    return a;
 }
 
 static inline gm_tri3 gm_camera_ctri(gm_tri3 tri, gm_camera *cam) {

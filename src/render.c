@@ -536,15 +536,22 @@ void gm_render_mesh_raw(
     uint32_t call_c
 ) {
     gm_frustum frust = gm_camera_frustum(cam);
+    gm_affine o2w = gm_affine_obj2world(transform);
+    gm_affine o2c = gm_affine_obj2cam(transform, &cam->transform);
     for (gm_tri3 *tri = mesh->tris; tri < mesh->tris + mesh->tri_c; ++tri) {
-        gm_tri3 rotated = {
-            gm_transform_point(tri->a, transform),
-            gm_transform_point(tri->b, transform),
-            gm_transform_point(tri->c, transform),
+        gm_tri3 screenspace = {
+            gm_affine_apply(&o2c, tri->a),
+            gm_affine_apply(&o2c, tri->b),
+            gm_affine_apply(&o2c, tri->c),
             tri->ac, tri->bc, tri->cc
         };
 
-        gm_tri3 screenspace = gm_camera_ctri(rotated, cam);
+        gm_tri3 rotated = screenspace;
+        if (call_c) {
+            rotated.a = gm_affine_apply(&o2w, tri->a);
+            rotated.b = gm_affine_apply(&o2w, tri->b);
+            rotated.c = gm_affine_apply(&o2w, tri->c);
+        }
 
         // Clip to frustum
         gm_vec3 clipped[GM_CLIP_MAX];
