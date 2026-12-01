@@ -214,12 +214,13 @@ static inline void gm_transform_move(gm_transform *transform, gm_vec3 movement) 
 }
 
 static inline gm_vec3 gm_transform_applyrot(gm_transform *transform, gm_vec3 rot) {
-    rot = gm_vec3_rotx(rot, transform->rotation.x);
-    rot = gm_vec3_roty(rot, transform->rotation.y);
-    rot = gm_vec3_rotz(rot, transform->rotation.z);
+    while (transform) {
+        rot = gm_vec3_rotx(rot, transform->rotation.x);
+        rot = gm_vec3_roty(rot, transform->rotation.y);
+        rot = gm_vec3_rotz(rot, transform->rotation.z);
 
-    if (transform->parent)
-        rot = gm_transform_applyrot(transform->parent, rot);
+        transform = transform->parent;
+    }
 
     return rot;
 }

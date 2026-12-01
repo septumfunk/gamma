@@ -126,16 +126,17 @@ typedef struct {
 gm_camera gm_camera_perspective(gm_vec2u view, gm_color fill, float fov, float near, float far);
 
 static inline gm_vec3 gm_transform_tvec(gm_vec3 point, gm_transform *transform) {
-    if (transform->parent)
-        point = gm_transform_tvec(point, transform->parent);
+    while (transform) {
+        point.x -= transform->position.x;
+        point.y -= transform->position.y;
+        point.z -= transform->position.z;
 
-    point.x -= transform->position.x;
-    point.y -= transform->position.y;
-    point.z -= transform->position.z;
+        point = gm_vec3_rotz(point, -transform->rotation.z);
+        point = gm_vec3_roty(point, -transform->rotation.y);
+        point = gm_vec3_rotx(point, -transform->rotation.x);
 
-    point = gm_vec3_rotz(point, -transform->rotation.z);
-    point = gm_vec3_roty(point, -transform->rotation.y);
-    point = gm_vec3_rotx(point, -transform->rotation.x);
+        transform = transform->parent;
+    }
 
     return point;
 }
