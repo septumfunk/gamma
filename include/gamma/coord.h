@@ -9,12 +9,12 @@
 #define GM_MIN(a, b) ((a) < (b) ? (a) : (b))
 #define GM_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define GM_CLAMP(x, min, max) (GM_MAX((min), GM_MIN((max), (x))))
-static inline int gm_floorf(float x) {
-    int i = (int)x;
+static inline float gm_floorf(float x) {
+    float i = (float)(int)x;
     return i - (x < (float)i);
 }
-static inline int gm_gm_ceilf(float x) {
-    int i = (int)x;
+static inline float gm_ceilf(float x) {
+    float i = (float)(int)x;
     return i + (x > (float)i);
 }
 

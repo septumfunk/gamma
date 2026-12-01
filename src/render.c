@@ -269,11 +269,11 @@ static inline void gm_render_tri3_opaque(
     );
     uint32_t max_x = (uint32_t)GM_MIN(
         (float)cam->fb.size.x,
-        gm_ceilf(GM_MAX(stri.a.x, GM_MAX(stri.b.x, stri.c.x)))
+        ceilf(GM_MAX(stri.a.x, GM_MAX(stri.b.x, stri.c.x)))
     );
     uint32_t max_y = (uint32_t)GM_MIN(
         (float)cam->fb.size.y,
-        gm_ceilf(GM_MAX(stri.a.y, GM_MAX(stri.b.y, stri.c.y)))
+        ceilf(GM_MAX(stri.a.y, GM_MAX(stri.b.y, stri.c.y)))
     );
 
     float sign = area > 0.0f ? 1.0f : -1.0f;
@@ -368,11 +368,11 @@ static inline void gm_render_tri3_trans(
     );
     uint32_t max_x = (uint32_t)GM_MIN(
         (float)cam->fb.size.x,
-        gm_ceilf(GM_MAX(stri.a.x, GM_MAX(stri.b.x, stri.c.x)))
+        ceilf(GM_MAX(stri.a.x, GM_MAX(stri.b.x, stri.c.x)))
     );
     uint32_t max_y = (uint32_t)GM_MIN(
         (float)cam->fb.size.y,
-        gm_ceilf(GM_MAX(stri.a.y, GM_MAX(stri.b.y, stri.c.y)))
+        ceilf(GM_MAX(stri.a.y, GM_MAX(stri.b.y, stri.c.y)))
     );
 
     float sign = area > 0.0f ? 1.0f : -1.0f;
@@ -562,7 +562,7 @@ void gm_render_line(gm_camera *cam, gm_vec3 a, gm_vec3 b, gm_color color) {
     const float dy = b.y - ay;
     const float len_sq = dx * dx + dy * dy;
 
-    size_t steps = (size_t)gm_ceilf(GM_MAX(fabsf(dx), fabsf(dy)));
+    size_t steps = (size_t)ceilf(GM_MAX(fabsf(dx), fabsf(dy)));
     if (steps == 0)
         steps = 1;
 
