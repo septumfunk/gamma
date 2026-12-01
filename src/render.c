@@ -391,7 +391,15 @@ void gm_render_tri3_debug(
                     }
                 }
             }
+
+            eab += ab.step_x;
+            ebc += bc.step_x;
+            eca += ca.step_x;
         }
+
+        ab.row += ab.step_y;
+        bc.row += bc.step_y;
+        ca.row += ca.step_y;
     }
 }
 void gm_render_tri3(
