@@ -264,7 +264,7 @@ static inline bool gm_topleft(gm_vec3 a, gm_vec3 b, float sign) {
 #define GM_SH3(a, b, c)    GM_SH2(a, b) GM_SHADE(2, c)
 #define GM_SH4(a, b, c, d) GM_SH3(a, b, c) GM_SHADE(3, d)
 #define GM_SH_PICK(_1, _2, _3, _4, N, ...) N
-#define GM_SHADERS(...) GM_SH_PICK(__VA_ARGS__, GM_SH4, GM_SH3, GM_SH2, GM_SH1)(__VA_ARGS__)
+#define GM_SHADERS(...) GM_SH_PICK(__VA_ARGS__, GM_SH4, GM_SH3, GM_SH2, GM_SH1, 0)(__VA_ARGS__)
 void gm_render_tri3_debug(
     gm_camera *cam,
     gm_tri3 stri, gm_tri3 w_tri,
