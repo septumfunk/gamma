@@ -163,7 +163,7 @@ typedef struct gm_transform {
     bool rot_valid;
 } gm_transform;
 #define GM_TRANSFORM_NULL ((gm_transform){NULL, {GM_HANDLE_NULL, 0, 0}, GM_VEC3_NULL, \
-    GM_VEC3_NULL, GM_VEC3_NULL})
+    GM_VEC3_NULL, GM_VEC3_NULL, {0}, GM_VEC3_NULL, false})
 
 static inline gm_vec3 gm_rotate_xyz(gm_vec3 p, gm_vec3 r) {
     p = gm_vec3_rotx(p, r.x);
