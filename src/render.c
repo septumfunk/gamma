@@ -246,7 +246,7 @@ static inline bool gm_topleft(
     int64_t dx = ((int64_t)bx - ax) * sign;
     int64_t dy = ((int64_t)by - ay) * sign;
 
-    return dy > 0 || (dy == 0 && dx < 0);
+    return dy < 0 || (dy == 0 && dx > 0);
 }
 
 #ifdef GM_STATIC_HEADER
