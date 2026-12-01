@@ -2,6 +2,7 @@
 #define RENDER_H
 
 #include "coord.h"
+#include <assert.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -125,8 +126,19 @@ typedef struct {
 
 gm_camera gm_camera_perspective(gm_vec2u view, gm_color fill, float fov, float near, float far);
 
+#define GM_TRANSFORM_MAX_DEPTH 16
+
 static inline gm_vec3 gm_transform_tvec(gm_vec3 point, gm_transform *transform) {
-    while (transform) {
+    // unroll so we dont have to recurse
+    gm_transform *chain[GM_TRANSFORM_MAX_DEPTH];
+    uint32_t n = 0;
+    for (; transform; transform = transform->parent) {
+        assert(n < GM_TRANSFORM_MAX_DEPTH);
+        chain[n++] = transform;
+    }
+
+    while (n--) {
+        transform = chain[n];
         gm_transform_update(transform);
         gm_vec3 *m = transform->rot_m;
 
@@ -139,8 +151,6 @@ static inline gm_vec3 gm_transform_tvec(gm_vec3 point, gm_transform *transform) 
             gm_vec3_dot(m[1], point),
             gm_vec3_dot(m[2], point),
         };
-
-        transform = transform->parent;
     }
 
     return point;
