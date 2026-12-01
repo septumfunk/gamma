@@ -305,15 +305,23 @@ void gm_render_tri3_debug(
     float izb = inv_area / stri.b.z;
     float izc = inv_area / stri.c.z;
 
+    float *db = cam->db;
+    float *revealance = cam->revealance;
+    gm_pcolor *pixels = cam->fb.pixels;
+
+    float ab_dx = (stri.a.y - stri.b.y) * sign;
+    float bc_dx = (stri.b.y - stri.c.y) * sign;
+    float ca_dx = (stri.c.y - stri.a.y) * sign;
+
     for (uint32_t y = min_y; y < max_y; ++y) {
-        for (uint32_t x = min_x; x < max_x; ++x) {
-            float px = (float)x + 0.5f;
-            float py = (float)y + 0.5f;
+        float px = (float)min_x + 0.5f;
+        float py = (float)y + 0.5f;
 
-            float w_ab = gm_edge_c(stri.a, stri.b, px, py) * sign;
-            float w_bc = gm_edge_c(stri.b, stri.c, px, py) * sign;
-            float w_ca = gm_edge_c(stri.c, stri.a, px, py) * sign;
+        float w_ab = gm_edge_c(stri.a, stri.b, px, py) * sign;
+        float w_bc = gm_edge_c(stri.b, stri.c, px, py) * sign;
+        float w_ca = gm_edge_c(stri.c, stri.a, px, py) * sign;
 
+        for (uint32_t x = min_x; x < max_x; ++x, w_ab += ab_dx, w_bc += bc_dx, w_ca += ca_dx) {
             if (
                 (w_ab > 0.0f || (w_ab == 0.0f && tl_ab)) &&
                 (w_bc > 0.0f || (w_bc == 0.0f && tl_bc)) &&
@@ -327,7 +335,7 @@ void gm_render_tri3_debug(
                 float inv_z = la + lb + lc;
 
                 // check if new depth beats out already drawn depth
-                if (inv_z > 0.0f && inv_z > cam->db[index]) {
+                if (inv_z > 0.0f && inv_z > db[index]) {
                     float z = 1.0f / inv_z;
                     // find fragment position
                     gm_vec3 f_pos = {
@@ -355,8 +363,8 @@ void gm_render_tri3_debug(
                                 color.g = (uint8_t)floorf((float)color.g * brightness);
                                 color.b = (uint8_t)floorf((float)color.b * brightness);
                             }
-                            cam->db[index] = inv_z;
-                            cam->fb.pixels[index] = gm_to_pcolor(color);
+                            db[index] = inv_z;
+                            pixels[index] = gm_to_pcolor(color);
                             break;
                         }
                         case GM_PASS_TRANSPARENT: {
@@ -371,12 +379,14 @@ void gm_render_tri3_debug(
                             );
                             if (info) ++info->transparent_accum;
 
-                            gm_vec4 *acc = cam->accum + index;
-                            acc->r += (float)color.r * alpha * w;
-                            acc->g += (float)color.g * alpha * w;
-                            acc->b += (float)color.b * alpha * w;
-                            acc->a += alpha * w;
-                            cam->revealance[index] *= 1.0f - alpha;
+                            gm_vec4 b = cam->accum[index];
+                            cam->accum[index] = (gm_vec4){
+                                b.r + (float)color.r * alpha * w,
+                                b.g + (float)color.g * alpha * w,
+                                b.b + (float)color.b * alpha * w,
+                                b.a + alpha * w,
+                            };
+                            revealance[index] *= 1.0f - alpha;
                             break;
                         }
                     }
