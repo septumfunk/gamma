@@ -259,21 +259,21 @@ static inline void gm_render_tri3_opaque(
         info->verts_accum += 3;
     }
 
-    uint32_t min_x = (uint32_t)fmaxf(
+    uint32_t min_x = (uint32_t)GM_MAX(
         0.0f,
-        floorf(fminf(stri.a.x, fminf(stri.b.x, stri.c.x)))
+        gm_floorf(GM_MIN(stri.a.x, GM_MIN(stri.b.x, stri.c.x)))
     );
-    uint32_t min_y = (uint32_t)fmaxf(
+    uint32_t min_y = (uint32_t)GM_MAX(
         0.0f,
-        floorf(fminf(stri.a.y, fminf(stri.b.y, stri.c.y)))
+        gm_floorf(GM_MIN(stri.a.y, GM_MIN(stri.b.y, stri.c.y)))
     );
-    uint32_t max_x = (uint32_t)fminf(
+    uint32_t max_x = (uint32_t)GM_MIN(
         (float)cam->fb.size.x,
-        ceilf(fmaxf(stri.a.x, fmaxf(stri.b.x, stri.c.x)))
+        gm_ceilf(GM_MAX(stri.a.x, GM_MAX(stri.b.x, stri.c.x)))
     );
-    uint32_t max_y = (uint32_t)fminf(
+    uint32_t max_y = (uint32_t)GM_MIN(
         (float)cam->fb.size.y,
-        ceilf(fmaxf(stri.a.y, fmaxf(stri.b.y, stri.c.y)))
+        gm_ceilf(GM_MAX(stri.a.y, GM_MAX(stri.b.y, stri.c.y)))
     );
 
     float sign = area > 0.0f ? 1.0f : -1.0f;
@@ -358,21 +358,21 @@ static inline void gm_render_tri3_trans(
     }
 
     float alpha = (float)stri.ac.a / 255.0f;
-    uint32_t min_x = (uint32_t)fmaxf(
+    uint32_t min_x = (uint32_t)GM_MAX(
         0.0f,
-        floorf(fminf(stri.a.x, fminf(stri.b.x, stri.c.x)))
+        gm_floorf(GM_MIN(stri.a.x, GM_MIN(stri.b.x, stri.c.x)))
     );
-    uint32_t min_y = (uint32_t)fmaxf(
+    uint32_t min_y = (uint32_t)GM_MAX(
         0.0f,
-        floorf(fminf(stri.a.y, fminf(stri.b.y, stri.c.y)))
+        gm_floorf(GM_MIN(stri.a.y, GM_MIN(stri.b.y, stri.c.y)))
     );
-    uint32_t max_x = (uint32_t)fminf(
+    uint32_t max_x = (uint32_t)GM_MIN(
         (float)cam->fb.size.x,
-        ceilf(fmaxf(stri.a.x, fmaxf(stri.b.x, stri.c.x)))
+        gm_ceilf(GM_MAX(stri.a.x, GM_MAX(stri.b.x, stri.c.x)))
     );
-    uint32_t max_y = (uint32_t)fminf(
+    uint32_t max_y = (uint32_t)GM_MIN(
         (float)cam->fb.size.y,
-        ceilf(fmaxf(stri.a.y, fmaxf(stri.b.y, stri.c.y)))
+        gm_ceilf(GM_MAX(stri.a.y, GM_MAX(stri.b.y, stri.c.y)))
     );
 
     float sign = area > 0.0f ? 1.0f : -1.0f;
@@ -562,7 +562,7 @@ void gm_render_line(gm_camera *cam, gm_vec3 a, gm_vec3 b, gm_color color) {
     const float dy = b.y - ay;
     const float len_sq = dx * dx + dy * dy;
 
-    size_t steps = (size_t)ceilf(fmaxf(fabsf(dx), fabsf(dy)));
+    size_t steps = (size_t)gm_ceilf(GM_MAX(fabsf(dx), fabsf(dy)));
     if (steps == 0)
         steps = 1;
 
@@ -572,8 +572,8 @@ void gm_render_line(gm_camera *cam, gm_vec3 a, gm_vec3 b, gm_color color) {
     gm_pcolor pcolor = gm_to_pcolor(color);
 
     for (size_t i = 0; i <= steps; ++i) {
-        int32_t px = (int32_t)floorf(ax + sx * (float)i);
-        int32_t py = (int32_t)floorf(ay + sy * (float)i);
+        int32_t px = (int32_t)gm_floorf(ax + sx * (float)i);
+        int32_t py = (int32_t)gm_floorf(ay + sy * (float)i);
 
         if (px < 0 || py < 0 ||
             px >= (int32_t)cam->fb.size.x ||
@@ -587,7 +587,7 @@ void gm_render_line(gm_camera *cam, gm_vec3 a, gm_vec3 b, gm_color color) {
                ((float)py + 0.5f - ay) * dy) / len_sq
             : 0.0f;
 
-        t = fmaxf(0.0f, fminf(1.0f, t));
+        t = GM_MAX(0.0f, GM_MIN(1.0f, t));
 
         float inv_z = (1.0f - t) / az + t / bz + 0.0005f;
         if (inv_z > cam->db[index])
@@ -705,14 +705,14 @@ void gm_render_composite(gm_camera *cam) {
             continue;
 
         gm_vec4 *acc = cam->accum + i;
-        float inv_w = 1.0f / fmaxf(acc->a, 1e-5f);
+        float inv_w = 1.0f / GM_MAX(acc->a, 1e-5f);
         float cover = 1.0f - reveal;
 
         gm_color dst = gm_to_rgba(cam->fb.pixels[i]);
         cam->fb.pixels[i] = gm_rgba(
-            (uint8_t)fminf(255.0f, acc->r * inv_w * cover + dst.r * reveal),
-            (uint8_t)fminf(255.0f, acc->g * inv_w * cover + dst.g * reveal),
-            (uint8_t)fminf(255.0f, acc->b * inv_w * cover + dst.b * reveal),
+            (uint8_t)GM_MIN(255.0f, acc->r * inv_w * cover + dst.r * reveal),
+            (uint8_t)GM_MIN(255.0f, acc->g * inv_w * cover + dst.g * reveal),
+            (uint8_t)GM_MIN(255.0f, acc->b * inv_w * cover + dst.b * reveal),
             255
         );
     }
