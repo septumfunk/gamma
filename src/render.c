@@ -279,19 +279,25 @@ void gm_render_tri3_debug(
     float *revealance = cam->revealance;
     gm_pcolor *pixels = cam->fb.pixels;
 
-    float ab_dx = (stri.b.y - stri.a.y) * sign;
-    float bc_dx = (stri.c.y - stri.b.y) * sign;
-    float ca_dx = (stri.a.y - stri.c.y) * sign;
+    //float ab_dx = (stri.b.y - stri.a.y) * sign;
+    //float bc_dx = (stri.c.y - stri.b.y) * sign;
+    //float ca_dx = (stri.a.y - stri.c.y) * sign;
 
     for (uint32_t y = min_y; y < max_y; ++y) {
-        float px = (float)min_x + 0.5f;
+        //float px = (float)min_x + 0.5f;
         float py = (float)y + 0.5f;
 
-        float w_ab = gm_edge_c(stri.a, stri.b, px, py) * sign;
-        float w_bc = gm_edge_c(stri.b, stri.c, px, py) * sign;
-        float w_ca = gm_edge_c(stri.c, stri.a, px, py) * sign;
+        //float w_ab = gm_edge_c(stri.a, stri.b, px, py) * sign;
+        //float w_bc = gm_edge_c(stri.b, stri.c, px, py) * sign;
+        //float w_ca = gm_edge_c(stri.c, stri.a, px, py) * sign;
 
-        for (uint32_t x = min_x; x < max_x; ++x, w_ab += ab_dx, w_bc += bc_dx, w_ca += ca_dx) {
+        for (uint32_t x = min_x; x < max_x; ++x) {
+            float px = (float)x + 0.5f;
+
+            float w_ab = gm_edge_c(stri.a, stri.b, px, py) * sign;
+            float w_bc = gm_edge_c(stri.b, stri.c, px, py) * sign;
+            float w_ca = gm_edge_c(stri.c, stri.a, px, py) * sign;
+
             if (
                 (w_ab > 0.0f || (w_ab == 0.0f && tl_ab)) &&
                 (w_bc > 0.0f || (w_bc == 0.0f && tl_bc)) &&
