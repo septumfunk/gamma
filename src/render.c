@@ -309,9 +309,9 @@ void gm_render_tri3_debug(
     float *revealance = cam->revealance;
     gm_pcolor *pixels = cam->fb.pixels;
 
-    float ab_dx = (stri.a.y - stri.b.y) * sign;
-    float bc_dx = (stri.b.y - stri.c.y) * sign;
-    float ca_dx = (stri.c.y - stri.a.y) * sign;
+    float ab_dx = (stri.b.y - stri.a.y) * sign;
+    float bc_dx = (stri.c.y - stri.b.y) * sign;
+    float ca_dx = (stri.a.y - stri.c.y) * sign;
 
     for (uint32_t y = min_y; y < max_y; ++y) {
         float px = (float)min_x + 0.5f;
