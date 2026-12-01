@@ -219,6 +219,7 @@ static inline gm_edge_func gm_edge_setup(
     int sign,
     bool top_left
 ) {
+    (void)top_left;
     gm_edge_func e = {
         .row = (
             ((int64_t)bx - ax) * (py - ay) -
@@ -232,8 +233,8 @@ static inline gm_edge_func gm_edge_setup(
                   GM_SUBPIXEL_SCALE * sign,
     };
 
-    if (!top_left)
-        --e.row;
+    /*if (!top_left)
+        --e.row;*/
 
     return e;
 }
