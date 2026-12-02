@@ -23,6 +23,16 @@ add_library(${PROJECT_NAME} ${LIBRARY_TYPE}
 )
 target_include_directories(${PROJECT_NAME} PUBLIC ${ROOT}/include)
 
+# sf-std
+include(FetchContent)
+FetchContent_Declare(
+  sf-std
+  GIT_REPOSITORY https://github.com/septumfunk/sf-std.git
+  GIT_TAG master
+)
+FetchContent_MakeAvailable(sf-std)
+target_link_libraries(${PROJECT_NAME} PUBLIC sf-std)
+
 if (PROJECT_IS_TOP_LEVEL)
   find_package(SDL2 CONFIG REQUIRED)
   find_package(raylib CONFIG REQUIRED)
