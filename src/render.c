@@ -742,7 +742,7 @@ void gm_render_mesh_raw(
                         world[0], world[i], world[i + 1],
                         tri->ac, tri->bc, tri->cc,
                         tri->shaderdata
-                    }, info, tex, (gm_vec2[]) {
+                    }, info, mesh->tex, (gm_vec2[]) {
                         uv[0], uv[i], uv[i + 1]
                     }, calls, call_c);
                 }
