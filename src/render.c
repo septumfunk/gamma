@@ -358,7 +358,7 @@ static inline void gm_render_tri3_opaque(
                         GM_SHADERS(GM_STATIC_SHADERS)
                         #else
                         for (uint32_t i = 0; i < call_c; ++i)
-                            color = calls[i].fp(color, f_pos, calls[i].arg);
+                            color = calls[i].fp(color, f_pos, stri.shaderdata, calls[i].arg);
                         #endif
                     }
 
@@ -469,7 +469,7 @@ static inline void gm_render_tri3_trans(
                         GM_SHADERS(GM_STATIC_SHADERS)
                         #else
                         for (uint32_t i = 0; i < call_c; ++i)
-                            color = calls[i].fp(color, f_pos, calls[i].arg);
+                            color = calls[i].fp(color, f_pos, stri.shaderdata, calls[i].arg);
                         #endif
                     }
 
@@ -690,7 +690,7 @@ void gm_render_mesh_raw(
             gm_affine_apply(&o2c, tri->a),
             gm_affine_apply(&o2c, tri->b),
             gm_affine_apply(&o2c, tri->c),
-            tri->ac, tri->bc, tri->cc
+            tri->ac, tri->bc, tri->cc, tri->shaderdata
         };
 
         gm_tri3 rotated = screenspace;
@@ -729,10 +729,12 @@ void gm_render_mesh_raw(
                 for (uint32_t i = 1; i + 1 < n; ++i) {
                     gm_render_tri3(pass, cam, (gm_tri3) {
                         clipped[0], clipped[i], clipped[i + 1],
-                        tri->ac, tri->bc, tri->cc
+                        tri->ac, tri->bc, tri->cc,
+                        tri->shaderdata
                     }, (gm_tri3) {
                         world[0], world[i], world[i + 1],
-                        tri->ac, tri->bc, tri->cc
+                        tri->ac, tri->bc, tri->cc,
+                        tri->shaderdata
                     }, info, tex, (gm_vec2[]) {
                         uv[0], uv[i], uv[i + 1]
                     }, calls, call_c);
