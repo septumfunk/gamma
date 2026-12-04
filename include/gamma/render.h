@@ -286,6 +286,11 @@ static inline gm_mesh gm_mesh_new(size_t tri_c, gm_tri3 tris[tri_c]) {
 // uvs MUST be tri_c * 3
 // they are separate so untextured triangles dont pay for uvs
 void gm_mesh_texture(gm_mesh *mesh, gm_texture *tex, gm_vec2 *uvs);
+static inline void gm_mesh_uvs(gm_mesh *mesh, const gm_vec2 *uvs) {
+    free(mesh->uvs);
+    mesh->uvs = malloc(sizeof(gm_vec2) * mesh->tri_c * 3);
+    memcpy(mesh->uvs, uvs, sizeof(gm_vec2) * mesh->tri_c * 3);
+}
 
 typedef struct {
     size_t tris_accum;

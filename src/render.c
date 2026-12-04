@@ -340,11 +340,13 @@ static inline void gm_render_tri3_opaque(
 
                     // uvs
                     gm_vec2 iuv = GM_VEC2_NULL;
-                    if (tex) {
+                    if (uv) {
                         iuv = (gm_vec2) {
                             (la * uv[0].x + lb * uv[1].x + lc * uv[2].x) * z,
                             (la * uv[0].y + lb * uv[1].y + lc * uv[2].y) * z,
                         };
+                    }
+                    if (tex) {
                         gm_color texel = gm_texture_sample(tex, iuv);
                         if (texel.a == 0) continue;
                         color = gm_color_mul(color, texel);
@@ -453,11 +455,13 @@ static inline void gm_render_tri3_trans(
 
                     // uvs
                     gm_vec2 iuv = GM_VEC2_NULL;
-                    if (tex) {
+                    if (uv) {
                         iuv = (gm_vec2) {
                             (la * uv[0].x + lb * uv[1].x + lc * uv[2].x) * z,
                             (la * uv[0].y + lb * uv[1].y + lc * uv[2].y) * z,
                         };
+                    }
+                    if (tex) {
                         gm_color texel = gm_texture_sample(tex, iuv);
                         if (texel.a == 0) continue;
                         color = gm_color_mul(color, texel);
