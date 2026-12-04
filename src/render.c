@@ -273,8 +273,6 @@ static inline void gm_render_tri3_opaque(
     if (cam == NULL || cam->fb.pixels == NULL ||
         (area = gm_edge(stri.a, stri.b, stri.c.x, stri.c.y)) == 0.0f
     ) return;
-    if (stri.ac.a == 0 || stri.ac.a != 255)
-        return;
 
     if (info) {
         ++info->tris_accum;
@@ -391,8 +389,6 @@ static inline void gm_render_tri3_trans(
     if (cam == NULL || cam->fb.pixels == NULL ||
         (area = gm_edge(stri.a, stri.b, stri.c.x, stri.c.y)) == 0.0f
     ) return;
-    if (stri.ac.a == 0 || stri.ac.a == 255) 
-        return;
 
     if (info) {
         ++info->tris_accum;
