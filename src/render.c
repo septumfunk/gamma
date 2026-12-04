@@ -339,11 +339,13 @@ static inline void gm_render_tri3_opaque(
                     float z = 1.0f / inv_z;
 
                     // uvs
+                    gm_vec2 iuv = GM_VEC2_NULL;
                     if (tex) {
-                        gm_color texel = gm_texture_sample(tex, (gm_vec2) {
+                        iuv = (gm_vec2) {
                             (la * uv[0].x + lb * uv[1].x + lc * uv[2].x) * z,
                             (la * uv[0].y + lb * uv[1].y + lc * uv[2].y) * z,
-                        });
+                        };
+                        gm_color texel = gm_texture_sample(tex, iuv);
                         if (texel.a == 0) continue;
                         color = gm_color_mul(color, texel);
                     }
@@ -358,7 +360,7 @@ static inline void gm_render_tri3_opaque(
                         GM_SHADERS(GM_STATIC_SHADERS)
                         #else
                         for (uint32_t i = 0; i < call_c; ++i)
-                            color = calls[i].fp(color, f_pos, stri.shaderdata, calls[i].arg);
+                            color = calls[i].fp(color, f_pos, iuv, stri.shaderdata, calls[i].arg);
                         #endif
                     }
 
@@ -450,11 +452,13 @@ static inline void gm_render_tri3_trans(
                     float z = 1.0f / inv_z;
 
                     // uvs
+                    gm_vec2 iuv = GM_VEC2_NULL;
                     if (tex) {
-                        gm_color texel = gm_texture_sample(tex, (gm_vec2) {
+                        iuv = (gm_vec2) {
                             (la * uv[0].x + lb * uv[1].x + lc * uv[2].x) * z,
                             (la * uv[0].y + lb * uv[1].y + lc * uv[2].y) * z,
-                        });
+                        };
+                        gm_color texel = gm_texture_sample(tex, iuv);
                         if (texel.a == 0) continue;
                         color = gm_color_mul(color, texel);
                     }
@@ -469,7 +473,7 @@ static inline void gm_render_tri3_trans(
                         GM_SHADERS(GM_STATIC_SHADERS)
                         #else
                         for (uint32_t i = 0; i < call_c; ++i)
-                            color = calls[i].fp(color, f_pos, stri.shaderdata, calls[i].arg);
+                            color = calls[i].fp(color, f_pos, iuv, stri.shaderdata, calls[i].arg);
                         #endif
                     }
 

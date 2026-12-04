@@ -230,7 +230,7 @@ static inline void gm_camera_clear(gm_camera *cam, gm_color fill) {
     gm_camera_clear_depth(cam);
 }
 
-typedef gm_color (*gm_shaderfunc)(gm_color f_color, gm_vec3 f_pos, uint32_t shaderdata, void *arg);
+typedef gm_color (*gm_shaderfunc)(gm_color f_color, gm_vec3 f_pos, gm_vec2 uv, uint32_t shaderdata, void *arg);
 typedef struct {
     gm_shaderfunc fp;
     void *arg;
