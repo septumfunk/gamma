@@ -73,6 +73,14 @@ static inline gm_color gm_to_rgba(gm_pcolor pcolor) {
         0
     };
 }
+static inline gm_color gm_color_mul(gm_color a, gm_color b) {
+    return (gm_color) {
+        (uint8_t)((a.r * b.r + 255) >> 8),
+        (uint8_t)((a.g * b.g + 255) >> 8),
+        (uint8_t)((a.b * b.b + 255) >> 8),
+        (uint8_t)((a.a * b.a + 255) >> 8),
+    };
+}
 
 typedef struct {
     gm_pcolor *pixels;
@@ -230,8 +238,26 @@ typedef struct {
 void gm_draw_cam(gm_framebuffer *dest, gm_camera *cam, gm_vec2u position);
 
 typedef struct {
+    const gm_pcolor *pixels;
+    gm_vec2u size;
+} gm_texture;
+
+// texture must be power of two in size
+static inline gm_texture gm_texture_new(gm_vec2u size, const gm_pcolor *pixels) {
+    assert(size.x && !(size.x & (size.x - 1)));
+    assert(size.y && !(size.y & (size.y - 1)));
+    return (gm_texture) {
+        pixels,
+        size,
+    };
+}
+
+typedef struct {
     gm_tri3 *tris;
     size_t tri_c;
+
+    gm_vec2 *uvs;
+    gm_texture *tex;
 } gm_mesh;
 
 static inline gm_mesh gm_mesh_new(size_t tri_c, gm_tri3 tris[tri_c]) {
@@ -240,8 +266,14 @@ static inline gm_mesh gm_mesh_new(size_t tri_c, gm_tri3 tris[tri_c]) {
     return (gm_mesh) {
         owned,
         tri_c,
+        NULL,
+        NULL
     };
 }
+
+// uvs MUST be tri_c * 3
+// they are separate so untextured triangles dont pay for uvs
+void gm_mesh_texture(gm_mesh *mesh, gm_texture *tex, gm_vec2 *uvs);
 
 typedef struct {
     size_t tris_accum;

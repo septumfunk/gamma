@@ -85,11 +85,29 @@ static inline float gm_plane_distance(const gm_frustum *frust, gm_vec3 point, gm
     };
 }
 
+static inline gm_color gm_texture_sample(const gm_texture *tex, gm_vec2 uv) {
+    uint32_t x = (uint32_t)(int32_t)floorf(uv.x * (float)tex->size.x) & (tex->size.x - 1);
+    uint32_t y = (uint32_t)(int32_t)floorf(uv.y * (float)tex->size.y) & (tex->size.y - 1);
+    gm_pcolor p = tex->pixels[(size_t)y * tex->size.x + x];
+    return (gm_color) {
+        (uint8_t)(p & 0xff),
+        (uint8_t)((p >> 8) & 0xff),
+        (uint8_t)((p >> 16) & 0xff),
+        (uint8_t)(p >> 24),
+    };
+}
+
 static inline gm_vec3 gm_clip_lerp(gm_vec3 a, gm_vec3 b, float t) {
     return (gm_vec3) {
         a.x + (b.x - a.x) * t,
         a.y + (b.y - a.y) * t,
         a.z + (b.z - a.z) * t,
+    };
+}
+static inline gm_vec2 gm_uv_lerp(gm_vec2 a, gm_vec2 b, float t) {
+    return (gm_vec2) {
+        a.x + (b.x - a.x) * t,
+        a.y + (b.y - a.y) * t,
     };
 }
 
@@ -105,8 +123,8 @@ static inline gm_ocode gm_outcode(const gm_frustum *frust, gm_vec3 point) {
 // clips a camera-space polygon against given plane,
 // returns modified vertex count
 static uint32_t gm_clip_plane(
-    const gm_vec3 *in, const gm_vec3 *w_in, const bool *e_in, uint32_t count,
-    gm_vec3 *out, gm_vec3 *w_out, bool *e_out, gm_ocode plane, const gm_frustum *frust
+    const gm_vec3 *in, gm_vec2 *uv_in, const gm_vec3 *w_in, const bool *e_in, uint32_t count,
+    gm_vec3 *out, gm_vec2 *uv_out, gm_vec3 *w_out, bool *e_out, gm_ocode plane, const gm_frustum *frust
 ) {
     float dist[GM_CLIP_MAX];
     for (uint32_t i = 0; i < count; ++i)
@@ -120,6 +138,8 @@ static uint32_t gm_clip_plane(
 
         if (cin) {
             e_out[oc] = e_in[i];
+            if (uv_in)
+                uv_out[oc] = uv_in[i];
             w_out[oc] = w_in[i];
             out[oc++] = in[i];
         }
@@ -127,6 +147,8 @@ static uint32_t gm_clip_plane(
             uint32_t a = cin ? i : n, b = cin ? n : i;
             float t = dist[a] / (dist[a] - dist[b]);
             e_out[oc] = !cin && e_in[i];
+            if (uv_in)
+                uv_out[oc] = gm_uv_lerp(uv_in[a], uv_in[b], t);
             w_out[oc] = gm_clip_lerp(w_in[a], w_in[b], t);
             out[oc++] = gm_clip_lerp(in[a], in[b], t);
         }
@@ -136,8 +158,8 @@ static uint32_t gm_clip_plane(
 }
 
 static uint32_t gm_clip_tri(
-    gm_tri3 tri, gm_tri3 w_tri, const gm_frustum *frust,
-    gm_vec3 out[GM_CLIP_MAX], gm_vec3 w_out[GM_CLIP_MAX], bool edge[GM_CLIP_MAX]
+    gm_tri3 tri, const gm_vec2 *uv, gm_tri3 w_tri, const gm_frustum *frust,
+    gm_vec3 out[GM_CLIP_MAX], gm_vec2 uv_out[GM_CLIP_MAX], gm_vec3 w_out[GM_CLIP_MAX], bool edge[GM_CLIP_MAX]
 ) {
     uint32_t o_a = gm_outcode(frust, tri.a);
     uint32_t o_b = gm_outcode(frust, tri.b);
@@ -151,6 +173,9 @@ static uint32_t gm_clip_tri(
     out[0] = tri.a;
     out[1] = tri.b;
     out[2] = tri.c;
+    uv_out[0] = uv[0];
+    uv_out[1] = uv[1];
+    uv_out[2] = uv[2];
     w_out[0] = w_tri.a;
     w_out[1] = w_tri.b;
     w_out[2] = w_tri.c;
@@ -162,9 +187,11 @@ static uint32_t gm_clip_tri(
         return 3;
 
     gm_vec3 tmp[GM_CLIP_MAX];
+    gm_vec2 uv_tmp[GM_CLIP_MAX];
     gm_vec3 w_tmp[GM_CLIP_MAX];
     bool e_tmp[GM_CLIP_MAX];
     gm_vec3 *src = out, *dst = tmp, *w_src = w_out, *w_dst = w_tmp;
+    gm_vec2 *uv_src = uv_out, *uv_dst = uv_tmp;
     bool *e_src = edge, *e_dst = e_tmp;
     uint32_t n = 3;
 
@@ -172,13 +199,17 @@ static uint32_t gm_clip_tri(
         if (!(mask & p)) // not outside
             continue;
 
-        n = gm_clip_plane(src, w_src, e_src, n, dst, w_dst, e_dst, p, frust);
+        n = gm_clip_plane(src, uv_src, w_src, e_src, n, dst, uv_dst, w_dst, e_dst, p, frust);
         if (n < 3) // Out of view
             return 0;
 
         gm_vec3 *swap = src;
         src = dst;
         dst = swap;
+
+        gm_vec2 *uv_swap = uv_src;
+        uv_src = uv_dst;
+        uv_dst = uv_swap;
 
         gm_vec3 *w_swap = w_src;
         w_src = w_dst;
@@ -191,6 +222,7 @@ static uint32_t gm_clip_tri(
 
     if (src != out) {
         memcpy(out, src, n * sizeof(gm_vec3));
+        memcpy(uv_out, uv, n * sizeof(gm_vec3));
         memcpy(w_out, w_src, n * sizeof(gm_vec3));
         memcpy(edge, e_src, n * sizeof(bool));
     }
@@ -243,6 +275,8 @@ static inline void gm_render_tri3_opaque(
     gm_camera *cam,
     gm_tri3 stri, gm_tri3 w_tri,
     gm_renderinfo *info,
+    const gm_texture *tex,
+    const gm_vec2 *uv,
 
     gm_shadercall *calls,
     uint32_t call_c
@@ -315,6 +349,16 @@ static inline void gm_render_tri3_opaque(
                 if (inv_z > 0.0f && inv_z > db[index]) {
                     gm_color color = stri.ac;
                     float z = 1.0f / inv_z;
+
+                    // uvs
+                    if (tex) {
+                        gm_color texel = gm_texture_sample(tex, (gm_vec2) {
+                            (la * uv[0].x + lb * uv[1].x + lc * uv[2].x) * z,
+                            (la * uv[0].y + lb * uv[1].y + lc * uv[2].y) * z,
+                        });
+                        if (texel.a == 0) continue;
+                        color = gm_color_mul(color, texel);
+                    }
                     // shaders
                     if (call_c) {
                         gm_vec3 f_pos = {
@@ -341,6 +385,8 @@ static inline void gm_render_tri3_trans(
     gm_camera *cam,
     gm_tri3 stri, gm_tri3 w_tri,
     gm_renderinfo *info,
+    const gm_texture *tex,
+    const gm_vec2 *uv,
 
     gm_shadercall *calls,
     uint32_t call_c
@@ -414,6 +460,16 @@ static inline void gm_render_tri3_trans(
                 if (inv_z > 0.0f && inv_z > db[index]) {
                     gm_color color = stri.ac;
                     float z = 1.0f / inv_z;
+
+                    // uvs
+                    if (tex) {
+                        gm_color texel = gm_texture_sample(tex, (gm_vec2) {
+                            (la * uv[0].x + lb * uv[1].x + lc * uv[2].x) * z,
+                            (la * uv[0].y + lb * uv[1].y + lc * uv[2].y) * z,
+                        });
+                        if (texel.a == 0) continue;
+                        color = gm_color_mul(color, texel);
+                    }
                     // shaders
                     if (call_c) {
                         gm_vec3 f_pos = {
@@ -453,16 +509,18 @@ static inline void gm_render_tri3(
     gm_camera *cam,
     gm_tri3 stri, gm_tri3 w_tri,
     gm_renderinfo *info,
+    const gm_texture *tex,
+    const gm_vec2 *uv,
 
     gm_shadercall *calls,
     uint32_t call_c
 ) {
     switch (pass) {
         case GM_PASS_TRANSPARENT:
-            gm_render_tri3_trans(cam, stri, w_tri, info, calls, call_c);
+            gm_render_tri3_trans(cam, stri, w_tri, info, tex, uv, calls, call_c);
             return;
         default: 
-            gm_render_tri3_opaque(cam, stri, w_tri, info, calls, call_c);
+            gm_render_tri3_opaque(cam, stri, w_tri, info, tex, uv, calls, call_c);
             return;
     }
 }
@@ -614,6 +672,18 @@ void gm_draw_cam(gm_framebuffer *dest, gm_camera *cam, gm_vec2u position) {
 }
 
 
+void gm_mesh_texture(gm_mesh *mesh, gm_texture *tex, gm_vec2 *uvs) {
+    assert(pixels && tex && size.x && size.y && uvs);
+    assert(!(size.x & (size.x - 1)) && !(size.y & (size.y - 1)));
+
+    gm_vec2 *owned = malloc(sizeof(gm_vec2) * mesh->tri_c);
+    memcpy(owned, uvs, sizeof(gm_vec2) * mesh->tri_c);
+    free(mesh->uvs);
+
+    mesh->uvs = owned;
+    mesh->tex = tex;
+}
+
 void gm_render_mesh_raw(
     gm_camera *cam,
     gm_mesh *mesh,
@@ -643,11 +713,17 @@ void gm_render_mesh_raw(
             rotated.c = gm_affine_apply(&o2w, tri->c);
         }
 
+        const gm_texture *tex = mesh->uvs ? mesh->tex : NULL;
+        gm_vec2 tri_uv[3] = {GM_VEC2_NULL, GM_VEC2_NULL, GM_VEC2_NULL};
+        if (tex)
+            memcpy(tri_uv, mesh->uvs + (tri - mesh->tris) * 3, sizeof(tri_uv));
+
         // Clip to frustum
         gm_vec3 clipped[GM_CLIP_MAX];
+        gm_vec2 uv[GM_CLIP_MAX];
         gm_vec3 world[GM_CLIP_MAX];
         bool edge[GM_CLIP_MAX];
-        uint32_t n = gm_clip_tri(screenspace, rotated, &frust, clipped, world, edge);
+        uint32_t n = gm_clip_tri(screenspace, tri_uv, rotated, &frust, clipped, uv, world, edge);
         if (n == 0) continue;
 
         // project in place
@@ -670,7 +746,9 @@ void gm_render_mesh_raw(
                     }, (gm_tri3) {
                         world[0], world[i], world[i + 1],
                         tri->ac, tri->bc, tri->cc
-                    }, info, calls, call_c);
+                    }, info, tex, (gm_vec2[]) {
+                        uv[0], uv[i], uv[i + 1]
+                    }, calls, call_c);
                 }
                 break;
             }
