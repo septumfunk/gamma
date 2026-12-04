@@ -222,7 +222,7 @@ static uint32_t gm_clip_tri(
 
     if (src != out) {
         memcpy(out, src, n * sizeof(gm_vec3));
-        memcpy(uv_out, uv, n * sizeof(gm_vec3));
+        memcpy(uv_out, uv_src, n * sizeof(gm_vec2));
         memcpy(w_out, w_src, n * sizeof(gm_vec3));
         memcpy(edge, e_src, n * sizeof(bool));
     }
@@ -675,8 +675,8 @@ void gm_draw_cam(gm_framebuffer *dest, gm_camera *cam, gm_vec2u position) {
 void gm_mesh_texture(gm_mesh *mesh, gm_texture *tex, gm_vec2 *uvs) {
     assert(mesh && tex && uvs);
 
-    gm_vec2 *owned = malloc(sizeof(gm_vec2) * mesh->tri_c);
-    memcpy(owned, uvs, sizeof(gm_vec2) * mesh->tri_c);
+    gm_vec2 *owned = malloc(sizeof(gm_vec2) * mesh->tri_c * 3);
+    memcpy(owned, uvs, sizeof(gm_vec2) * mesh->tri_c * 3);
     free(mesh->uvs);
 
     mesh->uvs = owned;
