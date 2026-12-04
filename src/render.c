@@ -708,9 +708,8 @@ void gm_render_mesh_raw(
             rotated.c = gm_affine_apply(&o2w, tri->c);
         }
 
-        const gm_texture *tex = mesh->uvs ? mesh->tex : NULL;
         gm_vec2 tri_uv[3] = {GM_VEC2_NULL, GM_VEC2_NULL, GM_VEC2_NULL};
-        if (tex)
+        if (mesh->uvs)
             memcpy(tri_uv, mesh->uvs + (tri - mesh->tris) * 3, sizeof(tri_uv));
 
         // Clip to frustum
