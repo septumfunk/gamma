@@ -252,7 +252,7 @@ static inline float gm_oit_weight(float z, float alpha) {
     return alpha * weight;
 }
 
-#define GM_SHADE(i, f) color = f(color, f_pos, calls[i].arg);
+#define GM_SHADE(i, f) color = f(color, f_pos, iuv, stri.shaderdata, calls[i].arg);
 #define GM_SH1(a)          GM_SHADE(0, a)
 #define GM_SH2(a, b)       GM_SH1(a) GM_SHADE(1, b)
 #define GM_SH3(a, b, c)    GM_SH2(a, b) GM_SHADE(2, c)
