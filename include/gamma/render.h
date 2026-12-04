@@ -68,10 +68,10 @@ static inline gm_pcolor gm_to_pcolor(gm_color color) {
 }
 static inline gm_color gm_to_rgba(gm_pcolor pcolor) {
     return (gm_color) {
-        pcolor & 0xff,
-        (pcolor >> 8) & 0xff,
-        (pcolor >> 16) & 0xff,
-        0
+        (uint8_t)pcolor,
+        (uint8_t)(pcolor >> 8),
+        (uint8_t)(pcolor >> 16),
+        (uint8_t)(pcolor >> 24)
     };
 }
 static inline gm_color gm_color_mul(gm_color a, gm_color b) {
