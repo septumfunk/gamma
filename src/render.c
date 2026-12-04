@@ -366,6 +366,10 @@ static inline void gm_render_tri3_opaque(
                         #endif
                     }
 
+                    float alpha = (float)color.a / 255.0f;
+                    if (alpha < 1.0f)
+                        continue;
+
                     db[index] = inv_z;
                     pixels[index] = gm_to_pcolor(color);
                 }
@@ -395,7 +399,6 @@ static inline void gm_render_tri3_trans(
         info->verts_accum += 3;
     }
 
-    float alpha = (float)stri.ac.a / 255.0f;
     uint32_t min_x = (uint32_t)GM_MAX(
         0.0f,
         floorf(GM_MIN(stri.a.x, GM_MIN(stri.b.x, stri.c.x)))
@@ -480,6 +483,10 @@ static inline void gm_render_tri3_trans(
                             color = calls[i].fp(color, f_pos, iuv, stri.shaderdata, calls[i].arg);
                         #endif
                     }
+
+                    float alpha = (float)color.a / 255.0f;
+                    if (alpha <= 0.0f)
+                        continue;
 
                     float weight = gm_oit_weight(z, alpha);
                     float aw = alpha * weight;
