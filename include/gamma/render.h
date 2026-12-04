@@ -40,7 +40,6 @@ typedef uint32_t gm_pcolor; // pixel color
 typedef struct {
     gm_vec3 a, b, c;
     gm_color ac, bc, cc;
-    uint32_t shaderdata;
 } gm_tri3;
 
 #define GM_BLACK ((gm_color){0, 0, 0, 255})
@@ -230,7 +229,7 @@ static inline void gm_camera_clear(gm_camera *cam, gm_color fill) {
     gm_camera_clear_depth(cam);
 }
 
-typedef gm_color (*gm_shaderfunc)(gm_color f_color, gm_vec3 f_pos, uint32_t shaderdata, void *arg);
+typedef gm_color (*gm_shaderfunc)(gm_color f_color, gm_vec3 f_pos, void *arg);
 typedef struct {
     gm_shaderfunc fp;
     void *arg;
