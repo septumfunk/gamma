@@ -85,18 +85,6 @@ static inline float gm_plane_distance(const gm_frustum *frust, gm_vec3 point, gm
     };
 }
 
-static inline gm_color gm_texture_sample(const gm_texture *tex, gm_vec2 uv) {
-    uint32_t x = (uint32_t)(int32_t)floorf(uv.x * (float)tex->size.x) & (tex->size.x - 1);
-    uint32_t y = (uint32_t)(int32_t)floorf(uv.y * (float)tex->size.y) & (tex->size.y - 1);
-    gm_pcolor p = tex->pixels[(size_t)y * tex->size.x + x];
-    return (gm_color) {
-        (uint8_t)(p & 0xff),
-        (uint8_t)((p >> 8) & 0xff),
-        (uint8_t)((p >> 16) & 0xff),
-        (uint8_t)(p >> 24),
-    };
-}
-
 static inline gm_vec3 gm_clip_lerp(gm_vec3 a, gm_vec3 b, float t) {
     return (gm_vec3) {
         a.x + (b.x - a.x) * t,
