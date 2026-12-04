@@ -674,7 +674,6 @@ void gm_draw_cam(gm_framebuffer *dest, gm_camera *cam, gm_vec2u position) {
 
 void gm_mesh_texture(gm_mesh *mesh, gm_texture *tex, gm_vec2 *uvs) {
     assert(pixels && tex && size.x && size.y && uvs);
-    assert(!(size.x & (size.x - 1)) && !(size.y & (size.y - 1)));
 
     gm_vec2 *owned = malloc(sizeof(gm_vec2) * mesh->tri_c);
     memcpy(owned, uvs, sizeof(gm_vec2) * mesh->tri_c);
